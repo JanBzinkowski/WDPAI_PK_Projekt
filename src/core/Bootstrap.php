@@ -59,6 +59,16 @@ final class Bootstrap
         $settingsService = new \App\Service\UserSettingsService($settingsRepository, $translator);
         $container->instance(\App\Service\UserSettingsService::class, $settingsService);
 
+        $statsRepository = new \App\Repository\PgUserStatsRepository($database);
+        $container->instance(\App\Repository\UserStatsRepositoryInterface::class, $statsRepository);
+        $container->instance(\App\Repository\PgUserStatsRepository::class, $statsRepository);
+
+        $levelService = new \App\Service\LevelService();
+        $container->instance(\App\Service\LevelService::class, $levelService);
+
+        $statsService = new \App\Service\UserStatsService($statsRepository, $levelService);
+        $container->instance(\App\Service\UserStatsService::class, $statsService);
+
         $view = new View();
         $container->instance(View::class, $view);
 
@@ -73,6 +83,10 @@ final class Bootstrap
         $container->instance(
             \App\Controller\SettingsController::class,
             new \App\Controller\SettingsController($view, $session, $settingsService)
+        );
+        $container->instance(
+            \App\Controller\ProfileController::class,
+            new \App\Controller\ProfileController($view, $session, $statsService, $settingsService)
         );
 
         $errorHandler = new ErrorHandler($config);
@@ -145,6 +159,14 @@ final class Bootstrap
             '/api/settings',
             \App\Controller\SettingsController::class,
             'update',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+
+        // Statystyki profilu zalogowanego użytkownika (JSON)
+        $this->router->get(
+            '/api/me/stats',
+            \App\Controller\ProfileController::class,
+            'meStats',
             [\App\Core\Middleware\AuthMiddleware::class]
         );
     }

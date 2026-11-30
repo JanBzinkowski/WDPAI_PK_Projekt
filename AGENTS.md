@@ -107,6 +107,7 @@ my-app/
     │   ├── AppController.php     # App\Controller\AppController: abstrakcyjny kontroler bazowy, render()
     │   ├── AuthController.php    # App\Controller\AuthController: logowanie, rejestracja, wylogowanie
     │   ├── DefaultController.php # App\Controller\DefaultController: index, notFound
+    │   ├── ProfileController.php # App\Controller\ProfileController: GET /api/me/stats i widok profilu
     │   ├── ProjectController.php # App\Controller\ProjectController: index, show(int $id)
     │   ├── SettingsController.php # App\Controller\SettingsController: GET/PATCH /api/settings (preferencje JSON)
     │   └── UserController.php    # App\Controller\UserController: edycja profilu, avatar i zmiana hasła
@@ -122,10 +123,12 @@ my-app/
     ├── services/
     │   ├── AuthService.php       # App\Service\AuthService: rejestracja i uwierzytelnianie
     │   ├── ImageUploadService.php # App\Service\ImageUploadService: bezpieczny upload i skalowanie GD 256px avatarów
+    │   ├── LevelService.php      # App\Service\LevelService: krzywa poziomów EXP, rangi i obramówki poziomów
     │   ├── LoginRateLimiter.php  # App\Service\LoginRateLimiter: ochrona przed brute-force
     │   ├── ServiceInterface.php  # interfejs bazowy serwisów
     │   ├── UserService.php       # App\Service\UserService: edycja profilu (unikalność e-maila) i zmiana hasła
     │   ├── UserSettingsService.php # App\Service\UserSettingsService: walidacja i zapis preferencji użytkownika
+    │   ├── UserStatsService.php  # App\Service\UserStatsService: agregacja statystyk v_user_stats, serii i EXP
     │   └── Policies/
     │       └── DeckPolicy.php    # App\Service\Policies\DeckPolicy: autoryzacja zasobów talii
     └── core/
@@ -176,6 +179,7 @@ Docelowe katalogi (tworzyć zgodnie z tym układem):
 | POST   | `/api/profile/avatar` | UserController::uploadAvatar | statyczna       | asynchroniczny upload zdjęcia profilowego Fetch JSON |
 | GET    | `/api/settings`  | SettingsController::show      | statyczna           | pobranie preferencji zalogowanego użytkownika (JSON) |
 | PATCH  | `/api/settings`  | SettingsController::update    | statyczna           | zapis celu dziennego (1-500), motywu, powiadomień i strefy (Fetch JSON, CSRF) |
+| GET    | `/api/me/stats`  | ProfileController::meStats    | statyczna           | statystyki użytkownika z `v_user_stats`, serie i poziom EXP (JSON) |
 | *      | brak dopasowania | DefaultController::notFound   | fallback            | HTTP 404 |
 
 ## 5. Uruchomienie
@@ -346,3 +350,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 30-11-2026 | Edycja profilu użytkownika (nazwa, unikalny e-mail) i bezpieczna zmiana hasła z weryfikacją obecnego hasła oraz ekran „Bezpieczeństwo i konto” (KAN-44) | `src/services/UserService.php`, `src/controllers/UserController.php`, `src/repositories/UserRepositoryInterface.php`, `src/repositories/PgUserRepository.php`, `public/views/profile/edit.html.php`, `public/js/profile-edit.js`, `public/css/main.css`, `lang/pl.php`, `lang/en.php`, `tests/Unit/UserServiceTest.php`, `AGENTS.md` | 9, 14, 15, 22, 30 |
 | 30-11-2026 | Bezpieczny upload zdjęcia profilowego z walidacją rozmiaru (2MB), MIME (finfo), getimagesize, unikalną nazwą random_bytes, skalowaniem GD 256px, zapisem w users.avatar_path i blokadą PHP w /uploads (KAN-45) | `src/services/ImageUploadService.php`, `src/services/UserService.php`, `src/controllers/UserController.php`, `src/models/User.php`, `database/schema.sql`, `docker/db/01_schema.sql`, `database/dump.sql`, `docker/nginx/nginx.conf`, `.gitignore`, `README.md`, `tests/Unit/ImageUploadServiceTest.php`, `AGENTS.md` | 12, 27, 31, 34 |
 | 30-11-2026 | Ustawienia preferencji użytkownika: cel dzienny (1–500), powiadomienia o powtórkach, wybór motywu Jasny/Ciemny/System (localStorage + DB) i strefa czasowa przez PATCH /api/settings (KAN-46) | `src/models/UserSettings.php`, `src/repositories/UserSettingsRepositoryInterface.php`, `src/repositories/PgUserSettingsRepository.php`, `src/services/UserSettingsService.php`, `src/controllers/SettingsController.php`, `public/js/settings.js`, `public/js/main.js`, `public/views/layout.html.php`, `database/schema.sql`, `docker/db/01_schema.sql`, `database/seed.sql`, `database/dump.sql`, `README.md`, `tests/Unit/UserSettingsServiceTest.php`, `AGENTS.md` | 15, 18, 30, 31 |
+| 30-11-2026 | Serwis statystyk użytkownika UserStatsService (v_user_stats, aktualna i rekordowa seria, talie), krzywa poziomów EXP LevelService oraz endpoint GET /api/me/stats (KAN-47) | `src/services/UserStatsService.php`, `src/services/LevelService.php`, `src/repositories/UserStatsRepositoryInterface.php`, `src/repositories/PgUserStatsRepository.php`, `src/controllers/ProfileController.php`, `src/core/Bootstrap.php`, `tests/Unit/UserStatsServiceTest.php`, `AGENTS.md` | 15, 25, 31 |
