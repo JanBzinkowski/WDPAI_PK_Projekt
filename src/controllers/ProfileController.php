@@ -28,6 +28,35 @@ final class ProfileController extends AppController
         $this->settingsService = $settingsService;
     }
 
+    public function index(Request $request): Response
+    {
+        $userId = $this->requireAuthenticatedUserId();
+        $stats = $this->getStatsService()->getUserStats($userId);
+        $settings = $this->getSettingsService()->getSettingsForUser($userId);
+
+        $commonTimezones = [
+            'Europe/Warsaw',
+            'UTC',
+            'Europe/London',
+            'Europe/Berlin',
+            'America/New_York',
+            'America/Chicago',
+            'America/Los_Angeles',
+            'Asia/Tokyo',
+        ];
+        if (!in_array($settings->getTimezone(), $commonTimezones, true)) {
+            array_unshift($commonTimezones, $settings->getTimezone());
+        }
+
+        return $this->render('profile/index', [
+            'pageTitle' => t('profile.title') . ' - MemoSwipe',
+            'stats' => $stats,
+            'settings' => $settings,
+            'timezones' => $commonTimezones,
+            'activeNav' => 'profile',
+        ]);
+    }
+
     public function meStats(Request $request): Response
     {
         $userId = $this->requireAuthenticatedUserId();

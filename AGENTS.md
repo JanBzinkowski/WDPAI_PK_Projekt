@@ -81,12 +81,15 @@ my-app/
 │   └── php/Dockerfile            # php:8.3-fpm-alpine + pdo_pgsql, gd, zip, opcache, composer + instalacja zależności
 ├── public/                       # document root
 │   ├── css/
-│   │   └── main.css              # style aplikacji, zmienne motywów dark/light, formularze, karty, mobile-first
+│   │   └── main.css              # style aplikacji, tokeny Figma MemoSwipe, motywy dark/light, karty, mobile-first
+│   ├── images/
+│   │   └── figma/                # pobrane lokalnie statyczne ikony SVG i zasoby z projektu Figma
 │   ├── js/
 │   │   ├── auth-login.js         # walidacja formularza logowania w ES6
 │   │   ├── auth-register.js      # walidacja formularza rejestracji w ES6
 │   │   ├── main.js               # główny moduł JS aplikacji (motyw light/dark/system, alerty)
 │   │   ├── profile-edit.js       # walidacja i obsługa Fetch formularzy edycji profilu i hasła
+│   │   ├── profile.js            # odświeżanie statystyk GET /api/me/stats (loading/error) i obsługa widoku profilu
 │   │   └── settings.js           # obsługa Fetch PATCH /api/settings (cel dzienny, motyw, powiadomienia, strefa)
 │   ├── index.php                 # punkt wejścia: vendor/autoload.php + rejestracja tras + dispatch
 │   └── views/
@@ -94,7 +97,8 @@ my-app/
 │       │   ├── login.html.php    # widok logowania mobile zgodny z Figma
 │       │   └── register.html.php # widok rejestracji mobile spójny ze stylem Figma
 │       ├── profile/
-│       │   └── edit.html.php     # widok Bezpieczeństwo i konto (edycja profilu i zmiana hasła)
+│       │   ├── edit.html.php     # widok Bezpieczeństwo i konto (edycja profilu, avatar i zmiana hasła)
+│       │   └── index.html.php    # widok Profil i Ustawienia mobile zgodny z Figma (2:2024)
 │       ├── home.html.php
 │       ├── layout.html.php       # główny layout z partialami (header, nav, footer) i anty-FOUC
 │       ├── not-found.html.php
@@ -179,6 +183,7 @@ Docelowe katalogi (tworzyć zgodnie z tym układem):
 | POST   | `/api/profile/avatar` | UserController::uploadAvatar | statyczna       | asynchroniczny upload zdjęcia profilowego Fetch JSON |
 | GET    | `/api/settings`  | SettingsController::show      | statyczna           | pobranie preferencji zalogowanego użytkownika (JSON) |
 | PATCH  | `/api/settings`  | SettingsController::update    | statyczna           | zapis celu dziennego (1-500), motywu, powiadomień i strefy (Fetch JSON, CSRF) |
+| GET    | `/profile`       | ProfileController::index      | statyczna           | widok Profil i Ustawienia mobile wg Figma (AuthMiddleware) |
 | GET    | `/api/me/stats`  | ProfileController::meStats    | statyczna           | statystyki użytkownika z `v_user_stats`, serie i poziom EXP (JSON) |
 | *      | brak dopasowania | DefaultController::notFound   | fallback            | HTTP 404 |
 
@@ -351,3 +356,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 30-11-2026 | Bezpieczny upload zdjęcia profilowego z walidacją rozmiaru (2MB), MIME (finfo), getimagesize, unikalną nazwą random_bytes, skalowaniem GD 256px, zapisem w users.avatar_path i blokadą PHP w /uploads (KAN-45) | `src/services/ImageUploadService.php`, `src/services/UserService.php`, `src/controllers/UserController.php`, `src/models/User.php`, `database/schema.sql`, `docker/db/01_schema.sql`, `database/dump.sql`, `docker/nginx/nginx.conf`, `.gitignore`, `README.md`, `tests/Unit/ImageUploadServiceTest.php`, `AGENTS.md` | 12, 27, 31, 34 |
 | 30-11-2026 | Ustawienia preferencji użytkownika: cel dzienny (1–500), powiadomienia o powtórkach, wybór motywu Jasny/Ciemny/System (localStorage + DB) i strefa czasowa przez PATCH /api/settings (KAN-46) | `src/models/UserSettings.php`, `src/repositories/UserSettingsRepositoryInterface.php`, `src/repositories/PgUserSettingsRepository.php`, `src/services/UserSettingsService.php`, `src/controllers/SettingsController.php`, `public/js/settings.js`, `public/js/main.js`, `public/views/layout.html.php`, `database/schema.sql`, `docker/db/01_schema.sql`, `database/seed.sql`, `database/dump.sql`, `README.md`, `tests/Unit/UserSettingsServiceTest.php`, `AGENTS.md` | 15, 18, 30, 31 |
 | 30-11-2026 | Serwis statystyk użytkownika UserStatsService (v_user_stats, aktualna i rekordowa seria, talie), krzywa poziomów EXP LevelService oraz endpoint GET /api/me/stats (KAN-47) | `src/services/UserStatsService.php`, `src/services/LevelService.php`, `src/repositories/UserStatsRepositoryInterface.php`, `src/repositories/PgUserStatsRepository.php`, `src/controllers/ProfileController.php`, `src/core/Bootstrap.php`, `tests/Unit/UserStatsServiceTest.php`, `AGENTS.md` | 15, 25, 31 |
+| 30-11-2026 | Responsywny widok Profil i Ustawienia (mobile) zgodny z Figma (karta profilu z avatarem, obramówka poziomu, pasek XP, kafelki statystyk, cel dzienny, wygląd, ustawienia Fetch, wylogowanie oraz wspólny header/bottom nav) (KAN-48) | `public/views/profile/index.html.php`, `public/views/partials/header.html.php`, `public/views/partials/nav.html.php`, `public/js/profile.js`, `public/css/main.css`, `public/images/figma/profile/*`, `src/controllers/ProfileController.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/UserStatsServiceTest.php`, `AGENTS.md` | 9, 15, 16, 17, 18 |

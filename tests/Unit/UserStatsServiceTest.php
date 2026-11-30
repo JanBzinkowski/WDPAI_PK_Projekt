@@ -118,4 +118,46 @@ final class UserStatsServiceTest extends TestCase
         $this->assertSame(3, $payload['stats']['total_decks']);
         $this->assertArrayHasKey('progression', $payload['stats']);
     }
+
+    public function testProfilePageRendersFigmaSectionsAndSettings(): void
+    {
+        $_SESSION = [];
+        $session = new Session(new Config('dev', true, 'http://localhost', 'UTC', 8080));
+        $session->set('user_id', 1);
+
+        $statsRepo = new InMemoryUserStatsRepository();
+        $statsRepo->statsRow = [
+            'user_id' => 1,
+            'username' => 'Kacper Uczeń',
+            'email' => 'kacper_learn@example.com',
+            'role' => 'USER',
+            'coins' => 2450,
+            'gems' => 125,
+            'total_decks' => 6,
+            'total_cards_learned' => 50,
+            'box_1_count' => 10,
+            'box_2_count' => 10,
+            'box_3_count' => 10,
+            'box_4_count' => 10,
+            'box_5_count' => 10,
+            'current_streak' => 24,
+            'total_reviews_done' => 1420,
+        ];
+
+        $settingsRepo = new InMemoryUserSettingsRepository();
+        $statsService = new UserStatsService($statsRepo, new LevelService());
+        $settingsService = new \App\Service\UserSettingsService($settingsRepo);
+
+        $controller = new ProfileController(null, $session, $statsService, $settingsService);
+        $response = $controller->index(new Request('GET', '/profile'));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $html = $response->getContent();
+        $this->assertStringContainsString('Kacper Uczeń', $html);
+        $this->assertStringContainsString('Powtórzonych fiszek', $html);
+        $this->assertStringContainsString('Zmień cel', $html);
+        $this->assertStringContainsString('Powiadomienia o powtórkach', $html);
+        $this->assertStringContainsString('Bezpieczeństwo i konto', $html);
+        $this->assertStringNotContainsString('figma.com/api/mcp/asset', $html);
+    }
 }

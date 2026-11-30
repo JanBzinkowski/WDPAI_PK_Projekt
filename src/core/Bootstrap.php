@@ -162,7 +162,13 @@ final class Bootstrap
             [\App\Core\Middleware\AuthMiddleware::class]
         );
 
-        // Statystyki profilu zalogowanego użytkownika (JSON)
+        // Statystyki i widok profilu zalogowanego użytkownika
+        $this->router->get(
+            '/profile',
+            \App\Controller\ProfileController::class,
+            'index',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
         $this->router->get(
             '/api/me/stats',
             \App\Controller\ProfileController::class,
