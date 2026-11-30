@@ -85,12 +85,15 @@ my-app/
 │   ├── js/
 │   │   ├── auth-login.js         # walidacja formularza logowania w ES6
 │   │   ├── auth-register.js      # walidacja formularza rejestracji w ES6
-│   │   └── main.js               # główny moduł JS aplikacji (motyw, alerty)
+│   │   ├── main.js               # główny moduł JS aplikacji (motyw, alerty)
+│   │   └── profile-edit.js       # walidacja i obsługa Fetch formularzy edycji profilu i hasła
 │   ├── index.php                 # punkt wejścia: vendor/autoload.php + rejestracja tras + dispatch
 │   └── views/
 │       ├── auth/
 │       │   ├── login.html.php    # widok logowania mobile zgodny z Figma
 │       │   └── register.html.php # widok rejestracji mobile spójny ze stylem Figma
+│       ├── profile/
+│       │   └── edit.html.php     # widok Bezpieczeństwo i konto (edycja profilu i zmiana hasła)
 │       ├── home.html.php
 │       ├── layout.html.php       # główny layout z partialami (header, nav, footer) i anty-FOUC
 │       ├── not-found.html.php
@@ -101,8 +104,17 @@ my-app/
 └── src/
     ├── controllers/
     │   ├── AppController.php     # App\Controller\AppController: abstrakcyjny kontroler bazowy, render()
+    │   ├── AuthController.php    # App\Controller\AuthController: logowanie, rejestracja, wylogowanie
     │   ├── DefaultController.php # App\Controller\DefaultController: index, notFound
-    │   └── ProjectController.php # App\Controller\ProjectController: index, show(int $id)
+    │   ├── ProjectController.php # App\Controller\ProjectController: index, show(int $id)
+    │   └── UserController.php    # App\Controller\UserController: edycja profilu i zmiana hasła
+    ├── services/
+    │   ├── AuthService.php       # App\Service\AuthService: rejestracja i uwierzytelnianie
+    │   ├── LoginRateLimiter.php  # App\Service\LoginRateLimiter: ochrona przed brute-force
+    │   ├── ServiceInterface.php  # interfejs bazowy serwisów
+    │   ├── UserService.php       # App\Service\UserService: edycja profilu (unikalność e-maila) i zmiana hasła
+    │   └── Policies/
+    │       └── DeckPolicy.php    # App\Service\Policies\DeckPolicy: autoryzacja zasobów talii
     └── core/
         ├── Bootstrap.php         # App\Core\Bootstrap: inicjalizacja kontenera, rejestracja tras, dispatch
         ├── Config.php            # App\Core\Config: final readonly Config, typowane gettery z getenv()
@@ -144,6 +156,9 @@ Docelowe katalogi (tworzyć zgodnie z tym układem):
 | POST   | `/login`         | AuthController::login         | statyczna           | weryfikacja hasła, rate limiting, sesja |
 | POST   | `/logout`        | AuthController::logout        | statyczna           | unieważnienie sesji i ciasteczka |
 | GET    | `/logout`        | AuthController::logout        | statyczna           | wylogowanie z przekierowaniem do /login |
+| GET    | `/profile/edit`  | UserController::showEditProfile | statyczna         | ekran Bezpieczeństwo i konto (AuthMiddleware) |
+| POST   | `/profile/edit`  | UserController::updateProfile | statyczna           | edycja własnego profilu HTML/JSON (AuthMiddleware, CSRF) |
+| POST   | `/profile/password` | UserController::changePassword | statyczna       | zmiana hasła z weryfikacją obecnego (AuthMiddleware, CSRF) |
 | *      | brak dopasowania | DefaultController::notFound   | fallback            | HTTP 404 |
 
 ## 5. Uruchomienie
@@ -311,3 +326,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 22-11-2026 | Responsywny widok logowania mobile (views/auth/login.html.php), arkusz main.css (motywy, formularze, karty) i walidacja JS (KAN-42) | `public/css/main.css`, `public/views/auth/login.html.php`, `public/js/auth-login.js`, `public/js/main.js`, `AGENTS.md` | 9, 14, 16, 18, 20 |
 | 22-11-2026 | Responsywny widok rejestracji mobile (views/auth/register.html.php) spójny z Figma, walidacja JS w ES6 oraz redirect do logowania z komunikatem (KAN-43) | `public/views/auth/register.html.php`, `public/js/auth-register.js`, `public/views/auth/login.html.php`, `AGENTS.md` | 9, 14, 16, 20 |
 | 30-11-2026 | Zapisanie `composer.lock` oraz poprawka domyślnego adresu `PGADMIN_DEFAULT_EMAIL` w `docker-compose.yaml` | `composer.lock`, `docker-compose.yaml`, `AGENTS.md` | 2, 13 |
+| 30-11-2026 | Edycja profilu użytkownika (nazwa, unikalny e-mail) i bezpieczna zmiana hasła z weryfikacją obecnego hasła oraz ekran „Bezpieczeństwo i konto” (KAN-44) | `src/services/UserService.php`, `src/controllers/UserController.php`, `src/repositories/UserRepositoryInterface.php`, `src/repositories/PgUserRepository.php`, `public/views/profile/edit.html.php`, `public/js/profile-edit.js`, `public/css/main.css`, `lang/pl.php`, `lang/en.php`, `tests/Unit/UserServiceTest.php`, `AGENTS.md` | 9, 14, 15, 22, 30 |

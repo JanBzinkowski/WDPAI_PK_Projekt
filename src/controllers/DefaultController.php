@@ -19,6 +19,6 @@ final class DefaultController extends AppController
     {
         return $this->render('not-found', [
             'pageTitle' => 'Nie znaleziono strony',
-        ], 404);
+        ], 'layout', 404);
     }
 }

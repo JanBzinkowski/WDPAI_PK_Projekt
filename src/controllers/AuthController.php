@@ -11,7 +11,7 @@ use App\Service\AuthService;
 
 final class AuthController extends AppController
 {
-    private AuthService $authService;
+    private ?AuthService $authService;
 
     public function __construct(
         ?View $view = null,
@@ -19,9 +19,18 @@ final class AuthController extends AppController
         ?\App\Core\Session $session = null
     ) {
         parent::__construct($view, $session);
-        $this->authService = $authService ?? new AuthService(
-            new \App\Repository\PgUserRepository(new \App\Core\Database(\App\Core\Config::fromEnv()))
-        );
+        $this->authService = $authService;
+    }
+
+    private function getAuthService(): AuthService
+    {
+        if ($this->authService === null) {
+            $this->authService = new AuthService(
+                new \App\Repository\PgUserRepository(new \App\Core\Database(\App\Core\Config::fromEnv()))
+            );
+        }
+
+        return $this->authService;
     }
 
     public function showRegister(): Response
@@ -44,7 +53,7 @@ final class AuthController extends AppController
         $password = (string) $request->getBody('password', '');
         $ip = (string) ($request->getServer('REMOTE_ADDR') ?? '127.0.0.1');
 
-        $user = $this->authService->authenticate($email, $password, $ip);
+        $user = $this->getAuthService()->authenticate($email, $password, $ip);
 
         if ($this->session !== null) {
             $this->session->regenerate(true);
@@ -109,7 +118,7 @@ final class AuthController extends AppController
     public function register(Request $request): Response
     {
         $body = $request->getBody();
-        $user = $this->authService->register($body);
+        $user = $this->getAuthService()->register($body);
 
         if ($request->expectsJson() || $request->isJson()) {
             return $this->json([

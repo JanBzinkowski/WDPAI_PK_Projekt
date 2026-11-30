@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Exception\NotFoundException;
 use App\Model\User;
 use App\Model\UserSettings;
 use PDO;
@@ -80,5 +81,40 @@ final class PgUserRepository extends BaseRepository implements UserRepositoryInt
         ]);
 
         return $settings;
+    }
+
+    public function updateProfile(int $userId, string $username, string $email): User
+    {
+        $this->execute('
+            UPDATE users
+            SET username = :username,
+                email = :email,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = :id
+        ', [
+            'id' => $userId,
+            'username' => $username,
+            'email' => $email,
+        ]);
+
+        $updated = $this->findById($userId);
+        if ($updated === null) {
+            throw new NotFoundException('Użytkownik nie istnieje.');
+        }
+
+        return $updated;
+    }
+
+    public function updatePassword(int $userId, string $passwordHash): void
+    {
+        $this->execute('
+            UPDATE users
+            SET password_hash = :password_hash,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = :id
+        ', [
+            'id' => $userId,
+            'password_hash' => $passwordHash,
+        ]);
     }
 }

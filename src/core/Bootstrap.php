@@ -46,6 +46,21 @@ final class Bootstrap
         $authService = new \App\Service\AuthService($userRepository, $translator);
         $container->instance(\App\Service\AuthService::class, $authService);
 
+        $userService = new \App\Service\UserService($userRepository, $translator);
+        $container->instance(\App\Service\UserService::class, $userService);
+
+        $view = new View();
+        $container->instance(View::class, $view);
+
+        $container->instance(
+            \App\Core\Middleware\AuthMiddleware::class,
+            new \App\Core\Middleware\AuthMiddleware($session)
+        );
+        $container->instance(
+            \App\Controller\UserController::class,
+            new \App\Controller\UserController($view, $session, $userService)
+        );
+
         $errorHandler = new ErrorHandler($config);
         $errorHandler->register();
         $container->instance(ErrorHandler::class, $errorHandler);
@@ -72,6 +87,26 @@ final class Bootstrap
         $this->router->get('/logout', \App\Controller\AuthController::class, 'logout');
         $this->router->get('/register', \App\Controller\AuthController::class, 'showRegister');
         $this->router->post('/register', \App\Controller\AuthController::class, 'register');
+
+        // Profil i bezpieczeństwo konta
+        $this->router->get(
+            '/profile/edit',
+            \App\Controller\UserController::class,
+            'showEditProfile',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/profile/edit',
+            \App\Controller\UserController::class,
+            'updateProfile',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/profile/password',
+            \App\Controller\UserController::class,
+            'changePassword',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
     }
 
     public function handle(Request $request): Response

@@ -206,7 +206,13 @@ class Router
             array_reverse($middlewares),
             function (callable $next, mixed $middleware) {
                 return function (Request $req) use ($middleware, $next): Response {
-                    $instance = is_string($middleware) ? new $middleware() : $middleware;
+                    if (is_string($middleware)) {
+                        $instance = ($this->container !== null && $this->container->has($middleware))
+                            ? $this->container->get($middleware)
+                            : new $middleware();
+                    } else {
+                        $instance = $middleware;
+                    }
                     if (!$instance instanceof MiddlewareInterface) {
                         throw new \RuntimeException('Invalid middleware');
                     }

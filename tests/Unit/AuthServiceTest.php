@@ -56,6 +56,43 @@ class InMemoryUserRepository implements UserRepositoryInterface
         $this->savedSettings = $settings;
         return $settings;
     }
+
+    public function updateProfile(int $userId, string $username, string $email): User
+    {
+        $existing = $this->findById($userId);
+        if ($existing === null) {
+            throw new \RuntimeException('User not found');
+        }
+        unset($this->usersByEmail[strtolower($existing->getEmail())]);
+        $updated = new User(
+            $existing->getId(),
+            $email,
+            $existing->getPasswordHash(),
+            $username,
+            $existing->getRole(),
+            $existing->getCoins(),
+            $existing->getGems()
+        );
+        $this->usersByEmail[strtolower($email)] = $updated;
+        return $updated;
+    }
+
+    public function updatePassword(int $userId, string $passwordHash): void
+    {
+        $existing = $this->findById($userId);
+        if ($existing === null) {
+            return;
+        }
+        $this->usersByEmail[strtolower($existing->getEmail())] = new User(
+            $existing->getId(),
+            $existing->getEmail(),
+            $passwordHash,
+            $existing->getUsername(),
+            $existing->getRole(),
+            $existing->getCoins(),
+            $existing->getGems()
+        );
+    }
 }
 
 final class AuthServiceTest extends TestCase

@@ -6,6 +6,20 @@ namespace App\Core;
 
 final readonly class Config
 {
+    public function __construct(
+        private ?string $appEnv = null,
+        private ?bool $appDebug = null,
+        private ?string $appUrl = null,
+        private ?string $appTimezone = null,
+        private ?int $appPort = null,
+    ) {
+    }
+
+    public static function fromEnv(): self
+    {
+        return new self();
+    }
+
     public function get(string $key, ?string $default = null): string
     {
         return $this->getString($key, $default);
@@ -80,12 +94,22 @@ final readonly class Config
 
     public function getAppEnv(): string
     {
-        return $this->getString('APP_ENV');
+        return $this->appEnv ?? $this->getString('APP_ENV', 'dev');
     }
 
     public function isDebug(): bool
     {
-        return $this->getBool('APP_DEBUG', false);
+        return $this->appDebug ?? $this->getBool('APP_DEBUG', false);
+    }
+
+    public function isDev(): bool
+    {
+        return in_array($this->getAppEnv(), ['dev', 'local', 'development', 'testing'], true);
+    }
+
+    public function isProd(): bool
+    {
+        return $this->isProduction();
     }
 
     public function isProduction(): bool
@@ -95,17 +119,17 @@ final readonly class Config
 
     public function getAppUrl(): string
     {
-        return $this->getString('APP_URL');
+        return $this->appUrl ?? $this->getString('APP_URL', 'http://localhost:8080');
     }
 
     public function getAppTimezone(): string
     {
-        return $this->getString('APP_TIMEZONE');
+        return $this->appTimezone ?? $this->getString('APP_TIMEZONE', 'Europe/Warsaw');
     }
 
     public function getAppPort(): int
     {
-        return $this->getInt('APP_PORT', 8080);
+        return $this->appPort ?? $this->getInt('APP_PORT', 8080);
     }
 
     public function getDbHost(): string
