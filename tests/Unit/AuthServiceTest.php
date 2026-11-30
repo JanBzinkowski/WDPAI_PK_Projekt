@@ -90,8 +90,33 @@ class InMemoryUserRepository implements UserRepositoryInterface
             $existing->getUsername(),
             $existing->getRole(),
             $existing->getCoins(),
-            $existing->getGems()
+            $existing->getGems(),
+            $existing->getCreatedAt(),
+            $existing->getUpdatedAt(),
+            $existing->getAvatarPath()
         );
+    }
+
+    public function updateAvatarPath(int $userId, ?string $avatarPath): User
+    {
+        $existing = $this->findById($userId);
+        if ($existing === null) {
+            throw new \RuntimeException('User not found');
+        }
+        $updated = new User(
+            $existing->getId(),
+            $existing->getEmail(),
+            $existing->getPasswordHash(),
+            $existing->getUsername(),
+            $existing->getRole(),
+            $existing->getCoins(),
+            $existing->getGems(),
+            $existing->getCreatedAt(),
+            $existing->getUpdatedAt(),
+            $avatarPath
+        );
+        $this->usersByEmail[strtolower($existing->getEmail())] = $updated;
+        return $updated;
     }
 }
 

@@ -122,6 +122,41 @@ final class UserController extends AppController
         return $this->redirect('/profile/edit');
     }
 
+    public function uploadAvatar(Request $request): Response
+    {
+        $actorId = $this->requireAuthenticatedUserId();
+        $this->verifyCsrf($request);
+
+        $body = (array) $request->getBody();
+        $targetUserId = isset($body['user_id']) && $body['user_id'] !== ''
+            ? (int) $body['user_id']
+            : $actorId;
+
+        $file = $request->getFiles('avatar');
+        if (!is_array($file)) {
+            throw new ValidationException(
+                ['avatar' => t('profile.avatar_required')],
+                t('profile.avatar_required')
+            );
+        }
+
+        $updatedUser = $this->getUserService()->updateAvatar($actorId, $targetUserId, $file);
+        $this->refreshSessionUser($updatedUser);
+        $message = t('profile.avatar_updated');
+
+        if ($request->expectsJson() || $request->isJson()) {
+            return $this->json([
+                'success' => true,
+                'message' => $message,
+                'avatar_path' => $updatedUser->getAvatarPath(),
+                'user' => $updatedUser->toArray(),
+            ]);
+        }
+
+        $this->session?->flash('success', $message);
+        return $this->redirect('/profile/edit');
+    }
+
     private function requireAuthenticatedUserId(): int
     {
         $userId = $this->session !== null

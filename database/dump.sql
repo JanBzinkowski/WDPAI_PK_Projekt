@@ -1,9 +1,9 @@
-﻿-- =============================================================================
+-- =============================================================================
 -- Flashcards Leitner App - Physical Database Schema (PostgreSQL 16)
 -- Zgodne z zadaniem KAN-32, model 3NF, klucze, ograniczenia CHECK i indeksy
 -- =============================================================================
 
--- Upewnienie siÄ™ o czystoĹ›ci schematu przy inicjalizacji
+-- Upewnienie się o czystości schematu przy inicjalizacji
 DROP TABLE IF EXISTS password_resets CASCADE;
 DROP TABLE IF EXISTS user_items CASCADE;
 DROP TABLE IF EXISTS shop_items CASCADE;
@@ -18,8 +18,8 @@ DROP TABLE IF EXISTS decks CASCADE;
 DROP TABLE IF EXISTS user_settings CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
--- 1. Tabela uĹĽytkownikĂłw (users)
--- Przechowuje konta, hasĹ‚a, rolÄ™ RBAC oraz aktualne saldo walut
+-- 1. Tabela użytkowników (users)
+-- Przechowuje konta, hasła, rolę RBAC oraz aktualne saldo walut
 CREATE TABLE users (
     id SERIAL PRIMARY KEY,
     email VARCHAR(255) NOT NULL UNIQUE,
@@ -28,12 +28,13 @@ CREATE TABLE users (
     role VARCHAR(20) NOT NULL DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN')),
     coins INT NOT NULL DEFAULT 0 CHECK (coins >= 0),
     gems INT NOT NULL DEFAULT 0 CHECK (gems >= 0),
+    avatar_path VARCHAR(255) NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 2. Tabela ustawieĹ„ uĹĽytkownika (user_settings)
--- ON DELETE CASCADE: usuniÄ™cie profilu uĹĽytkownika usuwa jego ustawienia
+-- 2. Tabela ustawień użytkownika (user_settings)
+-- ON DELETE CASCADE: usunięcie profilu użytkownika usuwa jego ustawienia
 CREATE TABLE user_settings (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
@@ -46,7 +47,7 @@ CREATE TABLE user_settings (
 );
 
 -- 3. Tabela talii fiszek (decks)
--- ON DELETE CASCADE: usuniÄ™cie konta autora usuwa stworzone przez niego talie
+-- ON DELETE CASCADE: usunięcie konta autora usuwa stworzone przez niego talie
 CREATE TABLE decks (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -59,7 +60,7 @@ CREATE TABLE decks (
 );
 
 -- 4. Tabela pojedynczych fiszek (flashcards)
--- ON DELETE CASCADE: usuniÄ™cie talii automatycznie usuwa wszystkie jej fiszki
+-- ON DELETE CASCADE: usunięcie talii automatycznie usuwa wszystkie jej fiszki
 CREATE TABLE flashcards (
     id SERIAL PRIMARY KEY,
     deck_id INT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
@@ -70,10 +71,10 @@ CREATE TABLE flashcards (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 5. Tabela indywidualnego postÄ™pu Leitnera (user_flashcard_progress)
--- KaĹĽdy uĹĽytkownik uczy siÄ™ niezaleĹĽnie (UNIQUE user_id + flashcard_id)
--- PudeĹ‚ka Leitnera od 1 do 5 (CHECK box BETWEEN 1 AND 5)
--- ON DELETE CASCADE: usuniÄ™cie fiszki lub uĹĽytkownika czyĹ›ci powiÄ…zany postÄ™p
+-- 5. Tabela indywidualnego postępu Leitnera (user_flashcard_progress)
+-- Każdy użytkownik uczy się niezależnie (UNIQUE user_id + flashcard_id)
+-- Pudełka Leitnera od 1 do 5 (CHECK box BETWEEN 1 AND 5)
+-- ON DELETE CASCADE: usunięcie fiszki lub użytkownika czyści powiązany postęp
 CREATE TABLE user_flashcard_progress (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -86,7 +87,7 @@ CREATE TABLE user_flashcard_progress (
 );
 
 -- 6. Tabela sesji nauki (study_sessions)
--- ON DELETE CASCADE: powiÄ…zana z uĹĽytkownikiem i taliÄ…
+-- ON DELETE CASCADE: powiązana z użytkownikiem i talią
 CREATE TABLE study_sessions (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -97,8 +98,8 @@ CREATE TABLE study_sessions (
     correct_count INT NOT NULL DEFAULT 0 CHECK (correct_count >= 0)
 );
 
--- 7. Tabela audytu powtĂłrek (review_logs)
--- ON DELETE SET NULL: usuniÄ™cie sesji lub fiszki zachowuje statystyki powtĂłrek uĹĽytkownika
+-- 7. Tabela audytu powtórek (review_logs)
+-- ON DELETE SET NULL: usunięcie sesji lub fiszki zachowuje statystyki powtórek użytkownika
 CREATE TABLE review_logs (
     id SERIAL PRIMARY KEY,
     session_id INT NULL REFERENCES study_sessions(id) ON DELETE SET NULL,
@@ -110,8 +111,8 @@ CREATE TABLE review_logs (
     reviewed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 8. Tabela ksiÄ™gi walut (currency_transactions)
--- Audyt kaĹĽdej zmiany stanu monet i klejnotĂłw uĹĽytkownika
+-- 8. Tabela księgi walut (currency_transactions)
+-- Audyt każdej zmiany stanu monet i klejnotów użytkownika
 CREATE TABLE currency_transactions (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -123,8 +124,8 @@ CREATE TABLE currency_transactions (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 9. Tabela codziennej aktywnoĹ›ci i serii (daily_activity)
--- Zabezpiecza unikalnoĹ›Ä‡ wpisu na dany dzieĹ„ per uĹĽytkownik
+-- 9. Tabela codziennej aktywności i serii (daily_activity)
+-- Zabezpiecza unikalność wpisu na dany dzień per użytkownik
 CREATE TABLE daily_activity (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -135,7 +136,7 @@ CREATE TABLE daily_activity (
     CONSTRAINT uq_user_activity_date UNIQUE (user_id, activity_date)
 );
 
--- 10. Tabela codziennych testĂłw wiedzy (daily_tests)
+-- 10. Tabela codziennych testów wiedzy (daily_tests)
 CREATE TABLE daily_tests (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -146,7 +147,7 @@ CREATE TABLE daily_tests (
     CONSTRAINT uq_user_test_date UNIQUE (user_id, test_date)
 );
 
--- 11. Tabela przedmiotĂłw w sklepie (shop_items)
+-- 11. Tabela przedmiotów w sklepie (shop_items)
 CREATE TABLE shop_items (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -159,8 +160,8 @@ CREATE TABLE shop_items (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 12. Ekwipunek uĹĽytkownika (user_items)
--- ON DELETE RESTRICT: uniemoĹĽliwia skasowanie przedmiotu sklepu, jeĹ›li zostaĹ‚ juĹĽ zakupiony
+-- 12. Ekwipunek użytkownika (user_items)
+-- ON DELETE RESTRICT: uniemożliwia skasowanie przedmiotu sklepu, jeśli został już zakupiony
 CREATE TABLE user_items (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -170,7 +171,7 @@ CREATE TABLE user_items (
     CONSTRAINT uq_user_item UNIQUE (user_id, item_id)
 );
 
--- 13. Tokeny resetu hasĹ‚a (password_resets)
+-- 13. Tokeny resetu hasła (password_resets)
 CREATE TABLE password_resets (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -181,7 +182,7 @@ CREATE TABLE password_resets (
 );
 
 -- =============================================================================
--- Indeksy wydajnoĹ›ciowe
+-- Indeksy wydajnościowe
 -- =============================================================================
 CREATE INDEX idx_user_flashcard_progress_next_review ON user_flashcard_progress(next_review_at);
 CREATE INDEX idx_user_flashcard_progress_user ON user_flashcard_progress(user_id);
@@ -192,7 +193,7 @@ CREATE INDEX idx_review_logs_user_reviewed ON review_logs(user_id, reviewed_at);
 CREATE INDEX idx_currency_transactions_user ON currency_transactions(user_id);
 
 -- =============================================================================
--- Widok statystyk uĹĽytkownika (v_user_stats) - Zadanie KAN-33
+-- Widok statystyk użytkownika (v_user_stats) - Zadanie KAN-33
 -- Uzasadniona agregacja danych profilu w jednym zapytaniu SQL
 -- =============================================================================
 CREATE OR REPLACE VIEW v_user_stats AS
@@ -203,6 +204,7 @@ SELECT
     u.role,
     u.coins,
     u.gems,
+    u.avatar_path,
     COALESCE(COUNT(DISTINCT d.id), 0) AS total_decks,
     COALESCE(COUNT(DISTINCT p.id), 0) AS total_cards_learned,
     COALESCE(COUNT(DISTINCT CASE WHEN p.box = 1 THEN p.id END), 0) AS box_1_count,
@@ -216,12 +218,12 @@ FROM users u
 LEFT JOIN decks d ON d.user_id = u.id
 LEFT JOIN user_flashcard_progress p ON p.user_id = u.id
 LEFT JOIN daily_activity a ON a.user_id = u.id
-GROUP BY u.id, u.username, u.email, u.role, u.coins, u.gems;
+GROUP BY u.id, u.username, u.email, u.role, u.coins, u.gems, u.avatar_path;
 
 -- =============================================================================
 -- Triggery i funkcje PostgreSQL (Zadanie KAN-34)
 -- 1. Automatyczna aktualizacja kolumny updated_at
--- 2. Funkcja interwaĹ‚Ăłw Leitnera leitner_interval(box)
+-- 2. Funkcja interwałów Leitnera leitner_interval(box)
 -- 3. Automatyczna aktualizacja licznika fiszek w talii
 -- =============================================================================
 
@@ -253,7 +255,7 @@ BEFORE UPDATE ON flashcards
 FOR EACH ROW
 EXECUTE FUNCTION update_updated_at_column();
 
--- Funkcja pomocnicza wyliczajÄ…ca interwaĹ‚ czasowy dla pudeĹ‚ka Leitnera
+-- Funkcja pomocnicza wyliczająca interwał czasowy dla pudełka Leitnera
 CREATE OR REPLACE FUNCTION leitner_interval(p_box INT)
 RETURNS INTERVAL AS $$
 BEGIN
@@ -268,7 +270,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql IMMUTABLE;
 
--- Trigger dbajÄ…cy o spĂłjnoĹ›Ä‡ licznika fiszek w tabeli decks
+-- Trigger dbający o spójność licznika fiszek w tabeli decks
 CREATE OR REPLACE FUNCTION update_deck_flashcard_count()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -286,15 +288,14 @@ AFTER INSERT OR DELETE ON flashcards
 FOR EACH ROW
 EXECUTE FUNCTION update_deck_flashcard_count();
 
-
 -- =============================================================================
 -- Flashcards Leitner App - Seed Data (Dane demonstracyjne)
--- Konta demo, talie fiszek zgodne z Figma, sklep, postÄ™p Leitnera i transakcje
+-- Konta demo, talie fiszek zgodne z Figma, sklep, postęp Leitnera i transakcje
 -- =============================================================================
 
 -- Konta demo
--- HasĹ‚o dla user@demo.pl: Demo1234!
--- HasĹ‚o dla admin@demo.pl: Admin1234!
+-- Hasło dla user@demo.pl: Demo1234!
+-- Hasło dla admin@demo.pl: Admin1234!
 INSERT INTO users (id, email, password_hash, username, role, coins, gems, created_at, updated_at) VALUES
 (1, 'user@demo.pl', '$2y$10$jGcGHObSjY0lnocSIA3OieQl7Www5mUgEAxe3zvPOQYB5p/P5u9G2', 'Jan Kowalski', 'USER', 150, 25, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'admin@demo.pl', '$2y$10$XTgByVnwt2VJeTXhJqnAF.zplfAXZSkyhBRquPrTIKMacYVcP37ry', 'Administrator', 'ADMIN', 999, 100, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
@@ -302,7 +303,7 @@ ON CONFLICT (id) DO NOTHING;
 
 SELECT setval('users_id_seq', (SELECT MAX(id) FROM users));
 
--- Ustawienia uĹĽytkownikĂłw
+-- Ustawienia użytkowników
 INSERT INTO user_settings (user_id, daily_goal, sound_enabled, theme, timezone, created_at, updated_at) VALUES
 (1, 15, TRUE, 'dark', 'Europe/Warsaw', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 25, TRUE, 'dark', 'Europe/Warsaw', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
@@ -310,35 +311,35 @@ ON CONFLICT (user_id) DO NOTHING;
 
 -- Talie fiszek (Decks)
 INSERT INTO decks (id, user_id, title, description, is_public, flashcard_count, created_at, updated_at) VALUES
-(1, 1, 'Angielski B2 - SĹ‚ownictwo biznesowe', 'NajwaĹĽniejsze zwroty i idiomy przydatne w Ĺ›rodowisku korporacyjnym i negocjacjach.', TRUE, 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(2, 2, 'Podstawy PHP 8.3 i OOP', 'Kluczowe pojÄ™cia programowania obiektowego w PHP: typowanie, hermetyzacja, interfejsy.', TRUE, 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(3, 1, 'Historia Polski - Daty i wydarzenia', 'Prywatny zestaw najwaĹĽniejszych dat z historii nowoĹĽytnej.', FALSE, 3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+(1, 1, 'Angielski B2 - Słownictwo biznesowe', 'Najważniejsze zwroty i idiomy przydatne w środowisku korporacyjnym i negocjacjach.', TRUE, 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(2, 2, 'Podstawy PHP 8.3 i OOP', 'Kluczowe pojęcia programowania obiektowego w PHP: typowanie, hermetyzacja, interfejsy.', TRUE, 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(3, 1, 'Historia Polski - Daty i wydarzenia', 'Prywatny zestaw najważniejszych dat z historii nowożytnej.', FALSE, 3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO NOTHING;
 
 SELECT setval('decks_id_seq', (SELECT MAX(id) FROM decks));
 
 -- Fiszki (Flashcards)
 INSERT INTO flashcards (id, deck_id, front, back, hint, created_at, updated_at) VALUES
-(1, 1, 'To think outside the box', 'MyĹ›leÄ‡ nieszablonowo, kreatywnie', 'Idiom biznesowy zwiÄ…zany z innowacjÄ…', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(2, 1, 'Touch base with someone', 'SkontaktowaÄ‡ siÄ™ z kimĹ› na krĂłtko', 'CzÄ™sto uĹĽywane w mailach projektowych', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(1, 1, 'To think outside the box', 'Myśleć nieszablonowo, kreatywnie', 'Idiom biznesowy związany z innowacją', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(2, 1, 'Touch base with someone', 'Skontaktować się z kimś na krótko', 'Często używane w mailach projektowych', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (3, 1, 'Bottom line', 'Kluczowa kwestia, wynik finansowy netto', 'Ostatnia linia bilansu', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (4, 1, 'Win-win situation', 'Sytuacja korzystna dla obu stron', 'Strategia negocjacji', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(5, 1, 'Core competency', 'Kluczowa kompetencja organizacji', 'WyrĂłĹĽnik rynkowy przedsiÄ™biorstwa', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(5, 1, 'Core competency', 'Kluczowa kompetencja organizacji', 'Wyróżnik rynkowy przedsiębiorstwa', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 
-(6, 2, 'Czym jest enkapsulacja (hermetyzacja)?', 'Ukrywaniem wewnÄ™trznego stanu obiektu i udostÄ™pnianiem go tylko przez metody publiczne (gettery/settery)', 'Jeden z 4 filarĂłw OOP', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(7, 2, 'Do czego sĹ‚uĹĽy declare(strict_types=1)?', 'Wymusza Ĺ›cisĹ‚e sprawdzanie typĂłw argumentĂłw i zwracanych wartoĹ›ci w pliku PHP', 'Umieszczane na samym poczÄ…tku pliku', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(8, 2, 'Czym rĂłĹĽni siÄ™ interfejs od klasy abstrakcyjnej?', 'Interfejs definiuje wyĹ‚Ä…cznie kontrakt bez implementacji metod (przed PHP 8), klasa abstrakcyjna moĹĽe mieÄ‡ stan i kod', 'Wzorzec projektowy', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(9, 2, 'Co oznacza sĹ‚owo kluczowe readonly w PHP 8.1+?', 'WĹ‚aĹ›ciwoĹ›Ä‡ moĹĽe byÄ‡ zainicjalizowana tylko raz i nie moĹĽe byÄ‡ zmieniona', 'NiemutowalnoĹ›Ä‡ obiektu', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(10, 2, 'Dlaczego naleĹĽy stosowaÄ‡ PDO Prepared Statements?', 'Chroni przed atakami typu SQL Injection rozdzielajÄ…c kod zapytania od danych', 'BezpieczeĹ„stwo bazy danych', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(6, 2, 'Czym jest enkapsulacja (hermetyzacja)?', 'Ukrywaniem wewnętrznego stanu obiektu i udostępnianiem go tylko przez metody publiczne (gettery/settery)', 'Jeden z 4 filarów OOP', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(7, 2, 'Do czego służy declare(strict_types=1)?', 'Wymusza ścisłe sprawdzanie typów argumentów i zwracanych wartości w pliku PHP', 'Umieszczane na samym początku pliku', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(8, 2, 'Czym różni się interfejs od klasy abstrakcyjnej?', 'Interfejs definiuje wyłącznie kontrakt bez implementacji metod (przed PHP 8), klasa abstrakcyjna może mieć stan i kod', 'Wzorzec projektowy', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(9, 2, 'Co oznacza słowo kluczowe readonly w PHP 8.1+?', 'Właściwość może być zainicjalizowana tylko raz i nie może być zmieniona', 'Niemutowalność obiektu', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(10, 2, 'Dlaczego należy stosować PDO Prepared Statements?', 'Chroni przed atakami typu SQL Injection rozdzielając kod zapytania od danych', 'Bezpieczeństwo bazy danych', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 
-(11, 3, '1025 rok', 'Koronacja BolesĹ‚awa Chrobrego na pierwszego krĂłla Polski', 'Gniezno', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(12, 3, '1410 rok', 'Bitwa pod Grunwaldem', 'WĹ‚adysĹ‚aw II JagieĹ‚Ĺ‚o', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(13, 3, '1791 rok (3 maja)', 'Uchwalenie Konstytucji 3 Maja', 'Pierwsza w Europie, druga na Ĺ›wiecie', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+(11, 3, '1025 rok', 'Koronacja Bolesława Chrobrego na pierwszego króla Polski', 'Gniezno', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(12, 3, '1410 rok', 'Bitwa pod Grunwaldem', 'Władysław II Jagiełło', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(13, 3, '1791 rok (3 maja)', 'Uchwalenie Konstytucji 3 Maja', 'Pierwsza w Europie, druga na świecie', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO NOTHING;
 
 SELECT setval('flashcards_id_seq', (SELECT MAX(id) FROM flashcards));
 
--- PostÄ™p Leitnera dla user 1 (rozĹ‚oĹĽenie po pudeĹ‚kach 1-5)
+-- Postęp Leitnera dla user 1 (rozłożenie po pudełkach 1-5)
 INSERT INTO user_flashcard_progress (user_id, flashcard_id, box, next_review_at, consecutive_correct, last_reviewed_at) VALUES
 (1, 1, 1, CURRENT_TIMESTAMP, 0, CURRENT_TIMESTAMP - INTERVAL '1 day'),
 (1, 2, 2, CURRENT_TIMESTAMP + INTERVAL '2 days', 1, CURRENT_TIMESTAMP - INTERVAL '1 day'),
@@ -348,7 +349,7 @@ INSERT INTO user_flashcard_progress (user_id, flashcard_id, box, next_review_at,
 (1, 6, 1, CURRENT_TIMESTAMP, 0, CURRENT_TIMESTAMP)
 ON CONFLICT (user_id, flashcard_id) DO NOTHING;
 
--- AktywnoĹ›Ä‡ codzienna i serie (Daily Activity)
+-- Aktywność codzienna i serie (Daily Activity)
 INSERT INTO daily_activity (user_id, activity_date, reviews_count, goal_achieved, streak_days) VALUES
 (1, CURRENT_DATE - INTERVAL '2 days', 18, TRUE, 3),
 (1, CURRENT_DATE - INTERVAL '1 day', 22, TRUE, 4),
@@ -362,23 +363,23 @@ ON CONFLICT (user_id, test_date) DO NOTHING;
 
 -- Przedmioty w sklepie (Shop Items)
 INSERT INTO shop_items (id, name, description, price_coins, price_gems, category, image_path, is_active, created_at) VALUES
-(1, 'Awatary: MÄ…dra Sowa', 'Elegancki awatar symbolizujÄ…cy mÄ…droĹ›Ä‡ i systematycznoĹ›Ä‡.', 100, 0, 'AVATAR', '/images/avatars/owl.svg', TRUE, CURRENT_TIMESTAMP),
-(2, 'Awatary: ZĹ‚oty Rycerz', 'PrestiĹĽowy awatar dla mistrzĂłw powtĂłrek.', 250, 10, 'AVATAR', '/images/avatars/knight.svg', TRUE, CURRENT_TIMESTAMP),
-(3, 'Odznaka: Mistrz PamiÄ™ci', 'Ekskluzywna odznaka do profilu za ukoĹ„czenie 100 powtĂłrek.', 50, 0, 'BADGE', '/images/badges/memory.svg', TRUE, CURRENT_TIMESTAMP),
+(1, 'Awatary: Mądra Sowa', 'Elegancki awatar symbolizujący mądrość i systematyczność.', 100, 0, 'AVATAR', '/images/avatars/owl.svg', TRUE, CURRENT_TIMESTAMP),
+(2, 'Awatary: Złoty Rycerz', 'Prestiżowy awatar dla mistrzów powtórek.', 250, 10, 'AVATAR', '/images/avatars/knight.svg', TRUE, CURRENT_TIMESTAMP),
+(3, 'Odznaka: Mistrz Pamięci', 'Ekskluzywna odznaka do profilu za ukończenie 100 powtórek.', 50, 0, 'BADGE', '/images/badges/memory.svg', TRUE, CURRENT_TIMESTAMP),
 (4, 'Motyw: Cyberpunk Neon', 'Wyrazisty, neonowy schemat kolorystyczny aplikacji.', 300, 15, 'THEME', NULL, TRUE, CURRENT_TIMESTAMP),
-(5, 'Booster: PodwĂłjne Monety (24h)', 'Podwaja zdobywane monety za kaĹĽdÄ… poprawnÄ… powtĂłrkÄ™ przez 24 godziny.', 50, 5, 'BOOSTER', NULL, TRUE, CURRENT_TIMESTAMP)
+(5, 'Booster: Podwójne Monety (24h)', 'Podwaja zdobywane monety za każdą poprawną powtórkę przez 24 godziny.', 50, 5, 'BOOSTER', NULL, TRUE, CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO NOTHING;
 
 SELECT setval('shop_items_id_seq', (SELECT MAX(id) FROM shop_items));
 
--- Ekwipunek uĹĽytkownika (User Items)
+-- Ekwipunek użytkownika (User Items)
 INSERT INTO user_items (user_id, item_id, is_equipped, acquired_at) VALUES
 (1, 1, TRUE, CURRENT_TIMESTAMP - INTERVAL '3 days')
 ON CONFLICT (user_id, item_id) DO NOTHING;
 
--- KsiÄ™ga walut (Currency Transactions)
+-- Księga walut (Currency Transactions)
 INSERT INTO currency_transactions (user_id, currency, amount, balance_after, transaction_type, description, created_at) VALUES
-(1, 'COINS', 50, 50, 'WELCOME_BONUS', 'Bonus powitalny za rejestracjÄ™', CURRENT_TIMESTAMP - INTERVAL '5 days'),
-(1, 'COINS', 200, 250, 'STREAK_REWARD', 'Nagroda za 3-dniowÄ… seriÄ™ nauki', CURRENT_TIMESTAMP - INTERVAL '3 days'),
-(1, 'COINS', -100, 150, 'SHOP_PURCHASE', 'Zakup przedmiotu: Awatary: MÄ…dra Sowa', CURRENT_TIMESTAMP - INTERVAL '3 days'),
-(1, 'GEMS', 25, 25, 'ACHIEVEMENT', 'Nagroda za pierwszy rozwiÄ…zany test dzienny', CURRENT_TIMESTAMP - INTERVAL '1 day');
+(1, 'COINS', 50, 50, 'WELCOME_BONUS', 'Bonus powitalny za rejestrację', CURRENT_TIMESTAMP - INTERVAL '5 days'),
+(1, 'COINS', 200, 250, 'STREAK_REWARD', 'Nagroda za 3-dniową serię nauki', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+(1, 'COINS', -100, 150, 'SHOP_PURCHASE', 'Zakup przedmiotu: Awatary: Mądra Sowa', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+(1, 'GEMS', 25, 25, 'ACHIEVEMENT', 'Nagroda za pierwszy rozwiązany test dzienny', CURRENT_TIMESTAMP - INTERVAL '1 day');

@@ -5,6 +5,10 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     const feedbackBox = document.getElementById('profile-edit-feedback');
+    const avatarForm = document.getElementById('profile-avatar-form');
+    const avatarInput = document.getElementById('avatar-file-input');
+    const avatarPreview = document.getElementById('profile-avatar-preview');
+    const avatarFallback = document.getElementById('profile-avatar-fallback');
     const detailsForm = document.getElementById('profile-details-form');
     const passwordForm = document.getElementById('profile-password-form');
 
@@ -36,6 +40,85 @@ document.addEventListener('DOMContentLoaded', () => {
             errorBox.style.display = 'block';
         }
     };
+
+    if (avatarInput) {
+        avatarInput.addEventListener('change', () => {
+            const file = avatarInput.files && avatarInput.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                setFieldError('avatar-file-input', 'avatar-error', 'Rozmiar zdjęcia nie może przekraczać 2 MB.');
+                return;
+            }
+            const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+            if (!allowed.includes(file.type)) {
+                setFieldError('avatar-file-input', 'avatar-error', 'Dozwolone formaty zdjęć to JPG, PNG oraz WEBP.');
+                return;
+            }
+            if (avatarPreview) {
+                avatarPreview.src = URL.createObjectURL(file);
+                avatarPreview.hidden = false;
+            }
+            if (avatarFallback) {
+                avatarFallback.hidden = true;
+            }
+        });
+    }
+
+    if (avatarForm) {
+        avatarForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            clearFormErrors(avatarForm);
+
+            const file = avatarInput && avatarInput.files ? avatarInput.files[0] : null;
+            const submitBtn = document.getElementById('save-avatar-btn');
+
+            if (!file) {
+                setFieldError('avatar-file-input', 'avatar-error', 'Wybierz plik obrazu do przesłania.');
+                return;
+            }
+
+            if (file.size > 2 * 1024 * 1024) {
+                setFieldError('avatar-file-input', 'avatar-error', 'Rozmiar zdjęcia nie może przekraczać 2 MB.');
+                return;
+            }
+
+            const formData = new FormData(avatarForm);
+            if (submitBtn) submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/profile/avatar', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                    },
+                    body: formData,
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    const errMsg = (result.errors && result.errors.avatar) || result.message || 'Nie udało się zapisać zdjęcia.';
+                    setFieldError('avatar-file-input', 'avatar-error', errMsg);
+                    showFeedback(errMsg, false);
+                    return;
+                }
+
+                if (result.avatar_path && avatarPreview) {
+                    avatarPreview.src = `${result.avatar_path}?t=${Date.now()}`;
+                    avatarPreview.hidden = false;
+                }
+                if (avatarFallback) {
+                    avatarFallback.hidden = true;
+                }
+                avatarForm.reset();
+                showFeedback(result.message || 'Zdjęcie profilowe zostało zaktualizowane.', true);
+            } catch {
+                showFeedback('Wystąpił błąd połączenia z serwerem.', false);
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+    }
 
     if (detailsForm) {
         detailsForm.addEventListener('submit', async (event) => {

@@ -117,4 +117,24 @@ final class PgUserRepository extends BaseRepository implements UserRepositoryInt
             'password_hash' => $passwordHash,
         ]);
     }
+
+    public function updateAvatarPath(int $userId, ?string $avatarPath): User
+    {
+        $this->execute('
+            UPDATE users
+            SET avatar_path = :avatar_path,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = :id
+        ', [
+            'id' => $userId,
+            'avatar_path' => $avatarPath,
+        ]);
+
+        $updated = $this->findById($userId);
+        if ($updated === null) {
+            throw new NotFoundException('Użytkownik nie istnieje.');
+        }
+
+        return $updated;
+    }
 }

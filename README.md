@@ -96,6 +96,7 @@ erDiagram
         string role
         int coins
         int gems
+        string avatar_path
         datetime created_at
         datetime updated_at
     }

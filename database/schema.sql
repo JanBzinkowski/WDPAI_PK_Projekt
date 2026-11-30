@@ -28,6 +28,7 @@ CREATE TABLE users (
     role VARCHAR(20) NOT NULL DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN')),
     coins INT NOT NULL DEFAULT 0 CHECK (coins >= 0),
     gems INT NOT NULL DEFAULT 0 CHECK (gems >= 0),
+    avatar_path VARCHAR(255) NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -203,6 +204,7 @@ SELECT
     u.role,
     u.coins,
     u.gems,
+    u.avatar_path,
     COALESCE(COUNT(DISTINCT d.id), 0) AS total_decks,
     COALESCE(COUNT(DISTINCT p.id), 0) AS total_cards_learned,
     COALESCE(COUNT(DISTINCT CASE WHEN p.box = 1 THEN p.id END), 0) AS box_1_count,
@@ -216,7 +218,7 @@ FROM users u
 LEFT JOIN decks d ON d.user_id = u.id
 LEFT JOIN user_flashcard_progress p ON p.user_id = u.id
 LEFT JOIN daily_activity a ON a.user_id = u.id
-GROUP BY u.id, u.username, u.email, u.role, u.coins, u.gems;
+GROUP BY u.id, u.username, u.email, u.role, u.coins, u.gems, u.avatar_path;
 
 -- =============================================================================
 -- Triggery i funkcje PostgreSQL (Zadanie KAN-34)

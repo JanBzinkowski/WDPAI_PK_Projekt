@@ -46,7 +46,10 @@ final class Bootstrap
         $authService = new \App\Service\AuthService($userRepository, $translator);
         $container->instance(\App\Service\AuthService::class, $authService);
 
-        $userService = new \App\Service\UserService($userRepository, $translator);
+        $imageUploadService = new \App\Service\ImageUploadService(null, '/uploads/avatars', \App\Service\ImageUploadService::MAX_FILE_SIZE, $translator);
+        $container->instance(\App\Service\ImageUploadService::class, $imageUploadService);
+
+        $userService = new \App\Service\UserService($userRepository, $translator, $imageUploadService);
         $container->instance(\App\Service\UserService::class, $userService);
 
         $view = new View();
@@ -105,6 +108,18 @@ final class Bootstrap
             '/profile/password',
             \App\Controller\UserController::class,
             'changePassword',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/profile/avatar',
+            \App\Controller\UserController::class,
+            'uploadAvatar',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/api/profile/avatar',
+            \App\Controller\UserController::class,
+            'uploadAvatar',
             [\App\Core\Middleware\AuthMiddleware::class]
         );
     }

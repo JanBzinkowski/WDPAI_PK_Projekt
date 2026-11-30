@@ -32,6 +32,61 @@ $displayEmail = $oldEmail ?? $user->getEmail();
 
     <div id="profile-edit-feedback" class="alert" hidden role="status" aria-live="polite"></div>
 
+    <article class="ms-card" aria-labelledby="avatar-upload-heading">
+        <div class="ms-avatar-upload-row">
+            <div class="ms-avatar-ring">
+                <?php if ($user->getAvatarPath() !== null): ?>
+                    <img
+                        src="<?= e($user->getAvatarPath()) ?>"
+                        alt="<?= e($user->getUsername()) ?>"
+                        class="ms-avatar-img"
+                        id="profile-avatar-preview"
+                    >
+                <?php else: ?>
+                    <div class="ms-avatar-fallback" id="profile-avatar-fallback" aria-hidden="true">
+                        <?= e(mb_strtoupper(mb_substr($user->getUsername(), 0, 1))) ?>
+                    </div>
+                    <img
+                        src=""
+                        alt="<?= e($user->getUsername()) ?>"
+                        class="ms-avatar-img"
+                        id="profile-avatar-preview"
+                        hidden
+                    >
+                <?php endif; ?>
+            </div>
+            <div>
+                <h2 id="avatar-upload-heading" class="ms-card-title"><?= e(t('profile.avatar_section')) ?></h2>
+                <p class="ms-card-subtitle"><?= e(t('profile.avatar_desc')) ?></p>
+            </div>
+        </div>
+
+        <form id="profile-avatar-form" action="/profile/avatar" method="POST" enctype="multipart/form-data" novalidate>
+            <?= \App\Core\CsrfToken::field() ?>
+            <input type="hidden" name="user_id" value="<?= e((string) $user->getId()) ?>">
+
+            <div class="form-group">
+                <label for="avatar-file-input" class="form-label"><?= e(t('profile.avatar_label')) ?></label>
+                <input
+                    type="file"
+                    id="avatar-file-input"
+                    name="avatar"
+                    class="form-input ms-input"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                    aria-invalid="<?= isset($errors['avatar']) ? 'true' : 'false' ?>"
+                    required
+                >
+                <div class="form-error-msg<?= isset($errors['avatar']) ? ' is-visible' : '' ?>" id="avatar-error">
+                    <?= e($errors['avatar'] ?? '') ?>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary ms-btn-primary" id="save-avatar-btn">
+                <?= e(t('profile.avatar_save')) ?>
+            </button>
+        </form>
+    </article>
+
     <article class="ms-card" aria-labelledby="account-details-heading">
         <div class="ms-card-head">
             <div class="ms-icon-badge ms-icon-badge-indigo" aria-hidden="true">

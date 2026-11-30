@@ -17,6 +17,7 @@ final class User implements ModelInterface
     private int $gems;
     private ?string $createdAt;
     private ?string $updatedAt;
+    private ?string $avatarPath;
 
     public function __construct(
         ?int $id,
@@ -27,7 +28,8 @@ final class User implements ModelInterface
         int $coins = 0,
         int $gems = 0,
         ?string $createdAt = null,
-        ?string $updatedAt = null
+        ?string $updatedAt = null,
+        ?string $avatarPath = null
     ) {
         $this->id = $id;
         $this->email = $email;
@@ -38,6 +40,7 @@ final class User implements ModelInterface
         $this->gems = $gems;
         $this->createdAt = $createdAt;
         $this->updatedAt = $updatedAt;
+        $this->avatarPath = $avatarPath;
     }
 
     public static function fromRow(array $row): self
@@ -52,6 +55,7 @@ final class User implements ModelInterface
             isset($row['gems']) ? (int) $row['gems'] : 0,
             isset($row['created_at']) ? (string) $row['created_at'] : null,
             isset($row['updated_at']) ? (string) $row['updated_at'] : null,
+            isset($row['avatar_path']) && $row['avatar_path'] !== '' ? (string) $row['avatar_path'] : null,
         );
     }
 
@@ -64,6 +68,7 @@ final class User implements ModelInterface
     public function getGems(): int { return $this->gems; }
     public function getCreatedAt(): ?string { return $this->createdAt; }
     public function getUpdatedAt(): ?string { return $this->updatedAt; }
+    public function getAvatarPath(): ?string { return $this->avatarPath; }
 
     public function isAdmin(): bool
     {
@@ -79,6 +84,7 @@ final class User implements ModelInterface
             'role' => $this->role->value,
             'coins' => $this->coins,
             'gems' => $this->gems,
+            'avatar_path' => $this->avatarPath,
             'created_at' => $this->createdAt,
             'updated_at' => $this->updatedAt,
         ];

@@ -110,6 +110,7 @@ my-app/
     │   └── UserController.php    # App\Controller\UserController: edycja profilu i zmiana hasła
     ├── services/
     │   ├── AuthService.php       # App\Service\AuthService: rejestracja i uwierzytelnianie
+    │   ├── ImageUploadService.php # App\Service\ImageUploadService: bezpieczny upload i skalowanie GD 256px avatarów
     │   ├── LoginRateLimiter.php  # App\Service\LoginRateLimiter: ochrona przed brute-force
     │   ├── ServiceInterface.php  # interfejs bazowy serwisów
     │   ├── UserService.php       # App\Service\UserService: edycja profilu (unikalność e-maila) i zmiana hasła
@@ -159,6 +160,8 @@ Docelowe katalogi (tworzyć zgodnie z tym układem):
 | GET    | `/profile/edit`  | UserController::showEditProfile | statyczna         | ekran Bezpieczeństwo i konto (AuthMiddleware) |
 | POST   | `/profile/edit`  | UserController::updateProfile | statyczna           | edycja własnego profilu HTML/JSON (AuthMiddleware, CSRF) |
 | POST   | `/profile/password` | UserController::changePassword | statyczna       | zmiana hasła z weryfikacją obecnego (AuthMiddleware, CSRF) |
+| POST   | `/profile/avatar` | UserController::uploadAvatar | statyczna           | upload zdjęcia profilowego z walidacją finfo/GD (AuthMiddleware, CSRF) |
+| POST   | `/api/profile/avatar` | UserController::uploadAvatar | statyczna       | asynchroniczny upload zdjęcia profilowego Fetch JSON |
 | *      | brak dopasowania | DefaultController::notFound   | fallback            | HTTP 404 |
 
 ## 5. Uruchomienie
@@ -191,7 +194,7 @@ docker compose up --build
 
 - Schemat / eksport: docelowo w `database/schema.sql` (ładowany automatycznie przez `docker-entrypoint-initdb.d`).
 - Model danych (3NF):
-  * `users` — użytkownicy, hasła (hash), rola (`USER`/`ADMIN`), saldo `coins`, `gems`.
+  * `users` — użytkownicy, hasła (hash), rola (`USER`/`ADMIN`), saldo `coins`, `gems`, ścieżka avatara `avatar_path`.
   * `user_settings` — preferencje (cel dzienny, powiadomienia, motyw, strefa).
   * `decks` — talie fiszek (tytuł, opis, flaga publiczna, autor).
   * `flashcards` — pojedyncze fiszki (przód, tył, podpowiedź).
@@ -284,7 +287,7 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 31 | Testy jednostkowe (+ polecenie uruchomienia) | ⬜ | zależność `phpunit/phpunit` dodana w `composer.json` |
 | 32 | CRON (harmonogram, log, idempotencja) | ⬜ | |
 | 33 | PHPMailer / SMTP (Mailpit lokalnie) | ⬜ | usługa mailpit istnieje; zależność `phpmailer/phpmailer` w `composer.json` |
-| 34 | Upload zdjęcia (rozmiar, MIME, rozszerzenie, unikalna nazwa, ścieżka w DB) | ⬜ | |
+| 34 | Upload zdjęcia (rozmiar, MIME, rozszerzenie, unikalna nazwa, ścieżka w DB) | ✅ | `ImageUploadService` (limit 2MB, `finfo`, `getimagesize`, `random_bytes`, GD 256x256, `users.avatar_path`, blokada PHP w nginx `/uploads`) |
 | 35 | `.env` + `.env.example` | ✅ | `.env` w `.gitignore`, utworzono `.env.example` i `src/core/Config.php` |
 | 36 | Deploy (publiczny URL w README) | ⬜ | |
 
@@ -327,3 +330,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 22-11-2026 | Responsywny widok rejestracji mobile (views/auth/register.html.php) spójny z Figma, walidacja JS w ES6 oraz redirect do logowania z komunikatem (KAN-43) | `public/views/auth/register.html.php`, `public/js/auth-register.js`, `public/views/auth/login.html.php`, `AGENTS.md` | 9, 14, 16, 20 |
 | 30-11-2026 | Zapisanie `composer.lock` oraz poprawka domyślnego adresu `PGADMIN_DEFAULT_EMAIL` w `docker-compose.yaml` | `composer.lock`, `docker-compose.yaml`, `AGENTS.md` | 2, 13 |
 | 30-11-2026 | Edycja profilu użytkownika (nazwa, unikalny e-mail) i bezpieczna zmiana hasła z weryfikacją obecnego hasła oraz ekran „Bezpieczeństwo i konto” (KAN-44) | `src/services/UserService.php`, `src/controllers/UserController.php`, `src/repositories/UserRepositoryInterface.php`, `src/repositories/PgUserRepository.php`, `public/views/profile/edit.html.php`, `public/js/profile-edit.js`, `public/css/main.css`, `lang/pl.php`, `lang/en.php`, `tests/Unit/UserServiceTest.php`, `AGENTS.md` | 9, 14, 15, 22, 30 |
+| 30-11-2026 | Bezpieczny upload zdjęcia profilowego z walidacją rozmiaru (2MB), MIME (finfo), getimagesize, unikalną nazwą random_bytes, skalowaniem GD 256px, zapisem w users.avatar_path i blokadą PHP w /uploads (KAN-45) | `src/services/ImageUploadService.php`, `src/services/UserService.php`, `src/controllers/UserController.php`, `src/models/User.php`, `database/schema.sql`, `docker/db/01_schema.sql`, `database/dump.sql`, `docker/nginx/nginx.conf`, `.gitignore`, `README.md`, `tests/Unit/ImageUploadServiceTest.php`, `AGENTS.md` | 12, 27, 31, 34 |

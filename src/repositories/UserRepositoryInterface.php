@@ -20,4 +20,6 @@ interface UserRepositoryInterface extends RepositoryInterface
     public function updateProfile(int $userId, string $username, string $email): User;
 
     public function updatePassword(int $userId, string $passwordHash): void;
+
+    public function updateAvatarPath(int $userId, ?string $avatarPath): User;
 }

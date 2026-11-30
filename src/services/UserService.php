@@ -16,11 +16,16 @@ final class UserService implements ServiceInterface
 {
     private UserRepositoryInterface $userRepository;
     private ?Translator $translator;
+    private ImageUploadService $imageUploadService;
 
-    public function __construct(UserRepositoryInterface $userRepository, ?Translator $translator = null)
-    {
+    public function __construct(
+        UserRepositoryInterface $userRepository,
+        ?Translator $translator = null,
+        ?ImageUploadService $imageUploadService = null
+    ) {
         $this->userRepository = $userRepository;
         $this->translator = $translator;
+        $this->imageUploadService = $imageUploadService ?? new ImageUploadService(null, '/uploads/avatars', ImageUploadService::MAX_FILE_SIZE, $translator);
     }
 
     public function getUserById(int $userId): User
@@ -106,6 +111,31 @@ final class UserService implements ServiceInterface
 
         $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
         $this->userRepository->updatePassword($targetUserId, $newHash);
+    }
+
+    /**
+     * @param array<string, mixed> $file
+     * @throws ForbiddenException
+     * @throws NotFoundException
+     * @throws ValidationException
+     */
+    public function updateAvatar(int $actorId, int $targetUserId, array $file): User
+    {
+        if ($actorId !== $targetUserId) {
+            throw new ForbiddenException($this->tr('profile.forbidden_edit', 'Możesz zmienić zdjęcie wyłącznie własnego profilu.'));
+        }
+
+        $user = $this->getUserById($targetUserId);
+        $oldAvatarPath = $user->getAvatarPath();
+
+        $newAvatarPath = $this->imageUploadService->uploadAvatar($file);
+        $updatedUser = $this->userRepository->updateAvatarPath($targetUserId, $newAvatarPath);
+
+        if ($oldAvatarPath !== null && $oldAvatarPath !== '' && $oldAvatarPath !== $newAvatarPath) {
+            $this->imageUploadService->deleteOldAvatar($oldAvatarPath);
+        }
+
+        return $updatedUser;
     }
 
     private function tr(string $key, string $fallback): string
