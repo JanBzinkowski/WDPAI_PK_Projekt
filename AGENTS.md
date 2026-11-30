@@ -71,6 +71,7 @@ my-app/
 ├── .gitignore
 ├── .env.example                  # wzór zmiennych środowiskowych
 ├── composer.json                 # konfiguracja Composer (PSR-4 App\ -> src/, PHPMailer, PHPUnit)
+├── composer.lock                 # zablokowane wersje zależności Composer
 ├── docker-compose.yaml           # usługi: server, php, db, mailpit, pgadmin-wdpai
 ├── Routing.php                   # klasa Routing: GET/POST, wzorce, parametry {id} (\d+)
 ├── docker/
@@ -309,3 +310,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 22-11-2026 | Middleware autoryzacji AuthMiddleware i RoleMiddleware (401/403), polityka uprawnień DeckPolicy i testy (KAN-41) | `src/core/Middleware/AuthMiddleware.php`, `src/core/Middleware/RoleMiddleware.php`, `src/services/Policies/DeckPolicy.php`, `tests/Unit/AuthorizationTest.php`, `AGENTS.md` | 22, 23 |
 | 22-11-2026 | Responsywny widok logowania mobile (views/auth/login.html.php), arkusz main.css (motywy, formularze, karty) i walidacja JS (KAN-42) | `public/css/main.css`, `public/views/auth/login.html.php`, `public/js/auth-login.js`, `public/js/main.js`, `AGENTS.md` | 9, 14, 16, 18, 20 |
 | 22-11-2026 | Responsywny widok rejestracji mobile (views/auth/register.html.php) spójny z Figma, walidacja JS w ES6 oraz redirect do logowania z komunikatem (KAN-43) | `public/views/auth/register.html.php`, `public/js/auth-register.js`, `public/views/auth/login.html.php`, `AGENTS.md` | 9, 14, 16, 20 |
+| 30-11-2026 | Zapisanie `composer.lock` oraz poprawka domyślnego adresu `PGADMIN_DEFAULT_EMAIL` w `docker-compose.yaml` | `composer.lock`, `docker-compose.yaml`, `AGENTS.md` | 2, 13 |
