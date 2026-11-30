@@ -105,6 +105,7 @@ erDiagram
         int id PK
         int user_id FK,UK
         int daily_goal
+        boolean notifications_enabled
         boolean sound_enabled
         string theme
         string timezone

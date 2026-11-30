@@ -52,6 +52,13 @@ final class Bootstrap
         $userService = new \App\Service\UserService($userRepository, $translator, $imageUploadService);
         $container->instance(\App\Service\UserService::class, $userService);
 
+        $settingsRepository = new \App\Repository\PgUserSettingsRepository($database);
+        $container->instance(\App\Repository\UserSettingsRepositoryInterface::class, $settingsRepository);
+        $container->instance(\App\Repository\PgUserSettingsRepository::class, $settingsRepository);
+
+        $settingsService = new \App\Service\UserSettingsService($settingsRepository, $translator);
+        $container->instance(\App\Service\UserSettingsService::class, $settingsService);
+
         $view = new View();
         $container->instance(View::class, $view);
 
@@ -62,6 +69,10 @@ final class Bootstrap
         $container->instance(
             \App\Controller\UserController::class,
             new \App\Controller\UserController($view, $session, $userService)
+        );
+        $container->instance(
+            \App\Controller\SettingsController::class,
+            new \App\Controller\SettingsController($view, $session, $settingsService)
         );
 
         $errorHandler = new ErrorHandler($config);
@@ -120,6 +131,20 @@ final class Bootstrap
             '/api/profile/avatar',
             \App\Controller\UserController::class,
             'uploadAvatar',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+
+        // Ustawienia preferencji użytkownika (Fetch JSON)
+        $this->router->get(
+            '/api/settings',
+            \App\Controller\SettingsController::class,
+            'show',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->patch(
+            '/api/settings',
+            \App\Controller\SettingsController::class,
+            'update',
             [\App\Core\Middleware\AuthMiddleware::class]
         );
     }

@@ -33,7 +33,8 @@ CREATE TABLE users (
 CREATE TABLE user_settings (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-    daily_goal INT NOT NULL DEFAULT 10 CHECK (daily_goal > 0),
+    daily_goal INT NOT NULL DEFAULT 10 CHECK (daily_goal BETWEEN 1 AND 500),
+    notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     sound_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     theme VARCHAR(20) NOT NULL DEFAULT 'dark' CHECK (theme IN ('light', 'dark', 'system')),
     timezone VARCHAR(50) NOT NULL DEFAULT 'Europe/Warsaw',

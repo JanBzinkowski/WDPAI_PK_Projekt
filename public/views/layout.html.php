@@ -8,12 +8,16 @@ declare(strict_types=1);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($pageTitle ?? 'Flashcards Leitner') ?></title>
+    <meta name="csrf-token" content="<?= e(\App\Core\CsrfToken::generate()) ?>">
     <script>
         (function() {
-            var savedTheme = localStorage.getItem('theme');
+            var savedPref = localStorage.getItem('theme') || 'system';
             var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            var theme = savedTheme || (prefersDark ? 'dark' : 'light');
-            document.documentElement.setAttribute('data-theme', theme);
+            var effectiveTheme = savedPref === 'system'
+                ? (prefersDark ? 'dark' : 'light')
+                : savedPref;
+            document.documentElement.setAttribute('data-theme', effectiveTheme);
+            document.documentElement.setAttribute('data-theme-preference', savedPref);
         })();
     </script>
     <link rel="stylesheet" href="/css/main.css">

@@ -85,8 +85,9 @@ my-app/
 │   ├── js/
 │   │   ├── auth-login.js         # walidacja formularza logowania w ES6
 │   │   ├── auth-register.js      # walidacja formularza rejestracji w ES6
-│   │   ├── main.js               # główny moduł JS aplikacji (motyw, alerty)
-│   │   └── profile-edit.js       # walidacja i obsługa Fetch formularzy edycji profilu i hasła
+│   │   ├── main.js               # główny moduł JS aplikacji (motyw light/dark/system, alerty)
+│   │   ├── profile-edit.js       # walidacja i obsługa Fetch formularzy edycji profilu i hasła
+│   │   └── settings.js           # obsługa Fetch PATCH /api/settings (cel dzienny, motyw, powiadomienia, strefa)
 │   ├── index.php                 # punkt wejścia: vendor/autoload.php + rejestracja tras + dispatch
 │   └── views/
 │       ├── auth/
@@ -107,13 +108,24 @@ my-app/
     │   ├── AuthController.php    # App\Controller\AuthController: logowanie, rejestracja, wylogowanie
     │   ├── DefaultController.php # App\Controller\DefaultController: index, notFound
     │   ├── ProjectController.php # App\Controller\ProjectController: index, show(int $id)
-    │   └── UserController.php    # App\Controller\UserController: edycja profilu i zmiana hasła
+    │   ├── SettingsController.php # App\Controller\SettingsController: GET/PATCH /api/settings (preferencje JSON)
+    │   └── UserController.php    # App\Controller\UserController: edycja profilu, avatar i zmiana hasła
+    ├── repositories/
+    │   ├── BaseRepository.php    # klasa bazowa repozytoriów PDO z transakcjami
+    │   ├── PgUserRepository.php  # repozytorium użytkowników PostgreSQL
+    │   ├── PgUserSettingsRepository.php # repozytorium ustawień użytkownika (ON CONFLICT DO UPDATE)
+    │   ├── PgUserStatsRepository.php # repozytorium widoku v_user_stats
+    │   ├── RepositoryInterface.php
+    │   ├── UserRepositoryInterface.php
+    │   ├── UserSettingsRepositoryInterface.php
+    │   └── UserStatsRepositoryInterface.php
     ├── services/
     │   ├── AuthService.php       # App\Service\AuthService: rejestracja i uwierzytelnianie
     │   ├── ImageUploadService.php # App\Service\ImageUploadService: bezpieczny upload i skalowanie GD 256px avatarów
     │   ├── LoginRateLimiter.php  # App\Service\LoginRateLimiter: ochrona przed brute-force
     │   ├── ServiceInterface.php  # interfejs bazowy serwisów
     │   ├── UserService.php       # App\Service\UserService: edycja profilu (unikalność e-maila) i zmiana hasła
+    │   ├── UserSettingsService.php # App\Service\UserSettingsService: walidacja i zapis preferencji użytkownika
     │   └── Policies/
     │       └── DeckPolicy.php    # App\Service\Policies\DeckPolicy: autoryzacja zasobów talii
     └── core/
@@ -162,6 +174,8 @@ Docelowe katalogi (tworzyć zgodnie z tym układem):
 | POST   | `/profile/password` | UserController::changePassword | statyczna       | zmiana hasła z weryfikacją obecnego (AuthMiddleware, CSRF) |
 | POST   | `/profile/avatar` | UserController::uploadAvatar | statyczna           | upload zdjęcia profilowego z walidacją finfo/GD (AuthMiddleware, CSRF) |
 | POST   | `/api/profile/avatar` | UserController::uploadAvatar | statyczna       | asynchroniczny upload zdjęcia profilowego Fetch JSON |
+| GET    | `/api/settings`  | SettingsController::show      | statyczna           | pobranie preferencji zalogowanego użytkownika (JSON) |
+| PATCH  | `/api/settings`  | SettingsController::update    | statyczna           | zapis celu dziennego (1-500), motywu, powiadomień i strefy (Fetch JSON, CSRF) |
 | *      | brak dopasowania | DefaultController::notFound   | fallback            | HTTP 404 |
 
 ## 5. Uruchomienie
@@ -271,7 +285,7 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 15 | Fetch API (GET + POST, JSON, statusy, loading) | ⬜ | |
 | 16 | Design (spójny, CSS w plikach) | 🟨 | public/css/main.css, spójna paleta kolorów, karty, formularze, media queries mobile |
 | 17 | Responsywność (≥5 widoków) | ⬜ | |
-| 18 | Dark/light mode (`data-theme`, localStorage, prefers-color-scheme, anty-FOUC) | 🟨 | zmienne CSS data-theme w main.css, anty-FOUC w layout.html.php, przełącznik w main.js |
+| 18 | Dark/light mode (`data-theme`, localStorage, prefers-color-scheme, anty-FOUC) | ✅ | zmienne CSS `data-theme` w `main.css`, anty-FOUC w `layout.html.php`, przełącznik Jasny/Ciemny/System w `main.js` i `settings.js` + zapis w DB |
 | 19 | WCAG + raport (Lighthouse/axe/WAVE) w README | ⬜ | |
 | 20 | Logowanie (hash, bezpieczny komunikat, redirect) | ✅ | password_verify, password_needs_rehash, bezpieczny komunikat błędu, rate limiting |
 | 21 | Sesja (regeneracja ID, flagi cookie) | ✅ | App\Core\Session (HttpOnly, SameSite=Lax, Secure w prod, idle timeout, flash messages) |
@@ -331,3 +345,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 30-11-2026 | Zapisanie `composer.lock` oraz poprawka domyślnego adresu `PGADMIN_DEFAULT_EMAIL` w `docker-compose.yaml` | `composer.lock`, `docker-compose.yaml`, `AGENTS.md` | 2, 13 |
 | 30-11-2026 | Edycja profilu użytkownika (nazwa, unikalny e-mail) i bezpieczna zmiana hasła z weryfikacją obecnego hasła oraz ekran „Bezpieczeństwo i konto” (KAN-44) | `src/services/UserService.php`, `src/controllers/UserController.php`, `src/repositories/UserRepositoryInterface.php`, `src/repositories/PgUserRepository.php`, `public/views/profile/edit.html.php`, `public/js/profile-edit.js`, `public/css/main.css`, `lang/pl.php`, `lang/en.php`, `tests/Unit/UserServiceTest.php`, `AGENTS.md` | 9, 14, 15, 22, 30 |
 | 30-11-2026 | Bezpieczny upload zdjęcia profilowego z walidacją rozmiaru (2MB), MIME (finfo), getimagesize, unikalną nazwą random_bytes, skalowaniem GD 256px, zapisem w users.avatar_path i blokadą PHP w /uploads (KAN-45) | `src/services/ImageUploadService.php`, `src/services/UserService.php`, `src/controllers/UserController.php`, `src/models/User.php`, `database/schema.sql`, `docker/db/01_schema.sql`, `database/dump.sql`, `docker/nginx/nginx.conf`, `.gitignore`, `README.md`, `tests/Unit/ImageUploadServiceTest.php`, `AGENTS.md` | 12, 27, 31, 34 |
+| 30-11-2026 | Ustawienia preferencji użytkownika: cel dzienny (1–500), powiadomienia o powtórkach, wybór motywu Jasny/Ciemny/System (localStorage + DB) i strefa czasowa przez PATCH /api/settings (KAN-46) | `src/models/UserSettings.php`, `src/repositories/UserSettingsRepositoryInterface.php`, `src/repositories/PgUserSettingsRepository.php`, `src/services/UserSettingsService.php`, `src/controllers/SettingsController.php`, `public/js/settings.js`, `public/js/main.js`, `public/views/layout.html.php`, `database/schema.sql`, `docker/db/01_schema.sql`, `database/seed.sql`, `database/dump.sql`, `README.md`, `tests/Unit/UserSettingsServiceTest.php`, `AGENTS.md` | 15, 18, 30, 31 |

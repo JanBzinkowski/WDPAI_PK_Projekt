@@ -14,9 +14,9 @@ ON CONFLICT (id) DO NOTHING;
 SELECT setval('users_id_seq', (SELECT MAX(id) FROM users));
 
 -- Ustawienia użytkowników
-INSERT INTO user_settings (user_id, daily_goal, sound_enabled, theme, timezone, created_at, updated_at) VALUES
-(1, 15, TRUE, 'dark', 'Europe/Warsaw', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(2, 25, TRUE, 'dark', 'Europe/Warsaw', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+INSERT INTO user_settings (user_id, daily_goal, notifications_enabled, sound_enabled, theme, timezone, created_at, updated_at) VALUES
+(1, 15, TRUE, TRUE, 'dark', 'Europe/Warsaw', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(2, 25, TRUE, TRUE, 'dark', 'Europe/Warsaw', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (user_id) DO NOTHING;
 
 -- Talie fiszek (Decks)

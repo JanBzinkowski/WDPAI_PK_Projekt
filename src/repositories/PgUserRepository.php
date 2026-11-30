@@ -69,12 +69,13 @@ final class PgUserRepository extends BaseRepository implements UserRepositoryInt
     public function createUserSettings(UserSettings $settings): UserSettings
     {
         $this->execute('
-            INSERT INTO user_settings (user_id, daily_goal, sound_enabled, theme, timezone, created_at, updated_at)
-            VALUES (:user_id, :daily_goal, :sound_enabled, :theme, :timezone, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            INSERT INTO user_settings (user_id, daily_goal, notifications_enabled, sound_enabled, theme, timezone, created_at, updated_at)
+            VALUES (:user_id, :daily_goal, :notifications_enabled, :sound_enabled, :theme, :timezone, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
             ON CONFLICT (user_id) DO NOTHING
         ', [
             'user_id' => $settings->getUserId(),
             'daily_goal' => $settings->getDailyGoal(),
+            'notifications_enabled' => $settings->isNotificationsEnabled() ? 1 : 0,
             'sound_enabled' => $settings->isSoundEnabled() ? 1 : 0,
             'theme' => $settings->getTheme(),
             'timezone' => $settings->getTimezone(),
