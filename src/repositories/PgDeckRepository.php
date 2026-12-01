@@ -199,4 +199,119 @@ final class PgDeckRepository extends BaseRepository implements DeckRepositoryInt
             $stmt->execute(['id' => $deckId]);
         });
     }
+
+    public function searchPublicDecks(?string $query = null, int $page = 1, int $perPage = 10, string $sort = 'newest'): array
+    {
+        $safePage = max(1, $page);
+        $safePerPage = max(1, min(50, $perPage));
+        $offset = ($safePage - 1) * $safePerPage;
+
+        $driver = (string) $this->getConnection()->getAttribute(PDO::ATTR_DRIVER_NAME);
+        $isPostgres = $driver === 'pgsql';
+
+        $where = $isPostgres ? 'd.is_public = TRUE' : 'd.is_public = 1';
+        $params = [];
+
+        if ($query !== null && trim($query) !== '') {
+            $params['q'] = '%' . trim($query) . '%';
+            if ($isPostgres) {
+                $where .= " AND (d.title ILIKE :q OR COALESCE(d.description, '') ILIKE :q)";
+            } else {
+                $where .= " AND (LOWER(d.title) LIKE LOWER(:q) OR LOWER(COALESCE(d.description, '')) LIKE LOWER(:q))";
+            }
+        }
+
+        $countRow = $this->fetchOne(
+            "SELECT COUNT(*) AS cnt FROM decks d INNER JOIN users u ON u.id = d.user_id WHERE {$where}",
+            $params
+        );
+        $total = isset($countRow['cnt']) ? (int) $countRow['cnt'] : 0;
+        $totalPages = max(1, (int) ceil($total / $safePerPage));
+
+        $orderBy = match ($sort) {
+            'cards_desc' => 'card_total DESC, d.id DESC',
+            'title_asc' => 'd.title ASC, d.id DESC',
+            default => 'd.created_at DESC, d.id DESC',
+        };
+
+        $sql = "
+            SELECT
+                d.*,
+                u.username AS author_username,
+                GREATEST(d.flashcard_count, COUNT(f.id)) AS card_total
+            FROM decks d
+            INNER JOIN users u ON u.id = d.user_id
+            LEFT JOIN flashcards f ON f.deck_id = d.id
+            WHERE {$where}
+            GROUP BY d.id, u.username
+            ORDER BY {$orderBy}
+            LIMIT :limit OFFSET :offset
+        ";
+
+        if (!$isPostgres) {
+            $sql = str_replace(
+                'GREATEST(d.flashcard_count, COUNT(f.id))',
+                'MAX(d.flashcard_count, COUNT(f.id))',
+                $sql
+            );
+        }
+
+        $stmt = $this->getConnection()->prepare($sql);
+        foreach ($params as $key => $val) {
+            $stmt->bindValue(':' . $key, $val, PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':limit', $safePerPage, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $rows = $stmt->fetchAll();
+        $items = [];
+
+        foreach ($rows as $row) {
+            $deck = Deck::fromRow($row);
+            $items[] = [
+                'deck' => $deck,
+                'author_username' => (string) ($row['author_username'] ?? ''),
+                'flashcard_count' => (int) ($row['card_total'] ?? $deck->getFlashcardCount()),
+            ];
+        }
+
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $safePage,
+            'per_page' => $safePerPage,
+            'total_pages' => $totalPages,
+        ];
+    }
+
+    public function initializeUserProgressForDeck(int $userId, int $deckId): int
+    {
+        return $this->transactional(function (PDO $pdo) use ($userId, $deckId): int {
+            $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+            if ($driver === 'pgsql') {
+                $stmt = $pdo->prepare('
+                    INSERT INTO user_flashcard_progress (user_id, flashcard_id, box, next_review_at, consecutive_correct)
+                    SELECT :user_id, f.id, 1, CURRENT_TIMESTAMP, 0
+                    FROM flashcards f
+                    WHERE f.deck_id = :deck_id
+                    ON CONFLICT (user_id, flashcard_id) DO NOTHING
+                ');
+            } else {
+                $stmt = $pdo->prepare('
+                    INSERT OR IGNORE INTO user_flashcard_progress (user_id, flashcard_id, box, next_review_at, consecutive_correct)
+                    SELECT :user_id, f.id, 1, CURRENT_TIMESTAMP, 0
+                    FROM flashcards f
+                    WHERE f.deck_id = :deck_id
+                ');
+            }
+
+            $stmt->execute([
+                'user_id' => $userId,
+                'deck_id' => $deckId,
+            ]);
+
+            return $stmt->rowCount();
+        });
+    }
 }

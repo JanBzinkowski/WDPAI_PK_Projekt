@@ -110,6 +110,10 @@ final class Bootstrap
             \App\Controller\FlashcardController::class,
             new \App\Controller\FlashcardController($view, $session, $flashcardService, $userRepository)
         );
+        $container->instance(
+            \App\Controller\DiscoverController::class,
+            new \App\Controller\DiscoverController($view, $session, $deckService, $userRepository)
+        );
 
         $errorHandler = new ErrorHandler($config);
         $errorHandler->register();
@@ -265,6 +269,22 @@ final class Bootstrap
             '/decks/{deckId:\d+}/flashcards/{cardId:\d+}/delete',
             \App\Controller\FlashcardController::class,
             'delete',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+
+        // Odkrywanie publicznych zestawów (KAN-51)
+        $this->router->get('/discover', \App\Controller\DiscoverController::class, 'index');
+        $this->router->get('/api/decks/public', \App\Controller\DiscoverController::class, 'publicDecksJson');
+        $this->router->post(
+            '/decks/{id:\d+}/study/start',
+            \App\Controller\DiscoverController::class,
+            'startStudy',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/api/decks/{id:\d+}/study/start',
+            \App\Controller\DiscoverController::class,
+            'startStudy',
             [\App\Core\Middleware\AuthMiddleware::class]
         );
     }

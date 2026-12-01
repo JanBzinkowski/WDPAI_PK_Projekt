@@ -156,6 +156,43 @@ final class DeckService implements ServiceInterface
     }
 
     /**
+     * Wyszukiwanie i paginacja wyłącznie publicznych zestawów z informacją o autorze.
+     *
+     * @return array{
+     *     items: list<array{deck: Deck, author_username: string, flashcard_count: int}>,
+     *     total: int,
+     *     page: int,
+     *     per_page: int,
+     *     total_pages: int
+     * }
+     */
+    public function discoverPublicDecks(?string $query = null, int $page = 1, int $perPage = 10, string $sort = 'newest'): array
+    {
+        $allowedSorts = ['newest', 'cards_desc', 'title_asc'];
+        $safeSort = in_array($sort, $allowedSorts, true) ? $sort : 'newest';
+
+        return $this->deckRepository->searchPublicDecks($query, max(1, $page), max(1, min(50, $perPage)), $safeSort);
+    }
+
+    /**
+     * Rozpoczęcie nauki zestawu (publicznego lub własnego) – tworzy własny postęp Leitnera użytkownika.
+     * Próba rozpoczęcia nauki prywatnego zestawu innego użytkownika skutkuje 404 NotFoundException.
+     *
+     * @return array{deck: Deck, initialized_cards: int}
+     * @throws NotFoundException
+     */
+    public function startLearningDeck(User $actor, int $deckId): array
+    {
+        $deck = $this->getDeckForViewer($deckId, $actor);
+        $initialized = $this->deckRepository->initializeUserProgressForDeck((int) $actor->getId(), (int) $deck->getId());
+
+        return [
+            'deck' => $deck,
+            'initialized_cards' => $initialized,
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $data
      * @return array{title: string, description: ?string, is_public: bool}
      * @throws ValidationException

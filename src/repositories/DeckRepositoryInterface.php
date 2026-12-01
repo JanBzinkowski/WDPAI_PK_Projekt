@@ -30,4 +30,23 @@ interface DeckRepositoryInterface extends RepositoryInterface
     public function update(Deck $deck): Deck;
 
     public function deleteInTransaction(int $deckId): void;
+
+    /**
+     * Wyszukuje publiczne zestawy z JOIN do autora (users) oraz paginacją.
+     *
+     * @return array{
+     *     items: list<array{deck: Deck, author_username: string, flashcard_count: int}>,
+     *     total: int,
+     *     page: int,
+     *     per_page: int,
+     *     total_pages: int
+     * }
+     */
+    public function searchPublicDecks(?string $query = null, int $page = 1, int $perPage = 10, string $sort = 'newest'): array;
+
+    /**
+     * Inicjalizuje indywidualny postęp Leitnera użytkownika dla wszystkich fiszek w zestawie (ON CONFLICT DO NOTHING).
+     * Zwraca liczbę nowo dodanych rekordów postępu.
+     */
+    public function initializeUserProgressForDeck(int $userId, int $deckId): int;
 }

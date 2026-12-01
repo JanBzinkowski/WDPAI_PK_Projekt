@@ -87,6 +87,7 @@ my-app/
 │   ├── js/
 │   │   ├── auth-login.js         # walidacja formularza logowania w ES6
 │   │   ├── auth-register.js      # walidacja formularza rejestracji w ES6
+│   │   ├── discover.js           # wyszukiwanie na żywo (Fetch + debounce) publicznych zestawów
 │   │   ├── main.js               # główny moduł JS aplikacji (motyw light/dark/system, alerty)
 │   │   ├── profile-edit.js       # walidacja i obsługa Fetch formularzy edycji profilu i hasła
 │   │   ├── profile.js            # odświeżanie statystyk GET /api/me/stats (loading/error) i obsługa widoku profilu
@@ -100,6 +101,7 @@ my-app/
 │       │   ├── edit.html.php     # widok Bezpieczeństwo i konto (edycja profilu, avatar i zmiana hasła)
 │       │   └── index.html.php    # widok Profil i Ustawienia mobile zgodny z Figma (2:2024)
 │       ├── decks/
+│       │   ├── discover.html.php # widok Odkrywaj publiczne zestawy z paginacją i sortowaniem
 │       │   ├── index.html.php    # widok listy zestawów fiszek użytkownika
 │       │   └── show.html.php     # widok szczegółów zestawu fiszek
 │       ├── home.html.php
@@ -115,6 +117,7 @@ my-app/
     │   ├── AuthController.php    # App\Controller\AuthController: logowanie, rejestracja, wylogowanie
     │   ├── DeckController.php    # App\Controller\DeckController: CRUD zestawów fiszek (HTML/JSON)
     │   ├── DefaultController.php # App\Controller\DefaultController: index, notFound
+    │   ├── DiscoverController.php # App\Controller\DiscoverController: odkrywanie publicznych zestawów, API live search i start nauki
     │   ├── FlashcardController.php # App\Controller\FlashcardController: dodawanie, edycja i usuwanie fiszek (JSON/HTML)
     │   ├── ProfileController.php # App\Controller\ProfileController: GET /api/me/stats i widok profilu
     │   ├── ProjectController.php # App\Controller\ProjectController: index, show(int $id)
@@ -207,6 +210,10 @@ Docelowe katalogi (tworzyć zgodnie z tym układem):
 | POST   | `/decks/{id:\d+}/flashcards` | FlashcardController::store | path param (`\d+`) | formularzowe dodanie fiszki w zestawie |
 | POST   | `/decks/{deckId:\d+}/flashcards/{cardId:\d+}/edit` | FlashcardController::update | path param (`\d+`) | formularzowa edycja fiszki w zestawie |
 | POST   | `/decks/{deckId:\d+}/flashcards/{cardId:\d+}/delete` | FlashcardController::delete | path param (`\d+`) | formularzowe usunięcie fiszki w zestawie |
+| GET    | `/discover`      | DiscoverController::index     | statyczna           | wyszukiwanie ILIKE (`?q=`), sortowanie i paginacja (`?page=`) zestawów PUBLIC |
+| GET    | `/api/decks/public` | DiscoverController::publicDecksJson | statyczna    | API JSON wyszukiwania publicznych zestawów na żywo (Fetch + debounce) |
+| POST   | `/decks/{id:\d+}/study/start` | DiscoverController::startStudy | path param (`\d+`) | inicjalizacja własnego postępu Leitnera użytkownika dla zestawu |
+| POST   | `/api/decks/{id:\d+}/study/start` | DiscoverController::startStudy | path param (`\d+`) | API JSON inicjalizacji postępu nauki zestawu |
 | *      | brak dopasowania | DefaultController::notFound   | fallback            | HTTP 404 |
 
 ## 5. Uruchomienie
@@ -313,7 +320,7 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 12 | Eksport `.sql` | ✅ | database/schema.sql oraz docker/db/01_schema.sql (docker-entrypoint-initdb.d) |
 | 13 | PHP (nowoczesny, typy, obsługa błędów) | 🟨 | PHP 8.3, `strict_types`, Composer PSR-4 autoloader |
 | 14 | JavaScript (walidacja, zdarzenia, DOM, moduły) | ✅ | public/js (auth-login.js, auth-register.js, main.js) w ES6, walidacja zdarzeń, obsługa ARIA aria-invalid |
-| 15 | Fetch API (GET + POST, JSON, statusy, loading) | ⬜ | |
+| 15 | Fetch API (GET + POST, JSON, statusy, loading) | ✅ | Fetch GET (`/api/me/stats`, `/api/decks/public`) + POST/PATCH (`/api/decks/{id}/flashcards`, `/api/settings`, `/api/profile/avatar`) z obsługą loading i statusów HTTP |
 | 16 | Design (spójny, CSS w plikach) | 🟨 | public/css/main.css, spójna paleta kolorów, karty, formularze, media queries mobile |
 | 17 | Responsywność (≥5 widoków) | ⬜ | |
 | 18 | Dark/light mode (`data-theme`, localStorage, prefers-color-scheme, anty-FOUC) | ✅ | zmienne CSS `data-theme` w `main.css`, anty-FOUC w `layout.html.php`, przełącznik Jasny/Ciemny/System w `main.js` i `settings.js` + zapis w DB |
@@ -381,3 +388,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 30-11-2026 | Responsywny widok Profil i Ustawienia (mobile) zgodny z Figma (karta profilu z avatarem, obramówka poziomu, pasek XP, kafelki statystyk, cel dzienny, wygląd, ustawienia Fetch, wylogowanie oraz wspólny header/bottom nav) (KAN-48) | `public/views/profile/index.html.php`, `public/views/partials/header.html.php`, `public/views/partials/nav.html.php`, `public/js/profile.js`, `public/css/main.css`, `public/images/figma/profile/*`, `src/controllers/ProfileController.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/UserStatsServiceTest.php`, `AGENTS.md` | 9, 15, 16, 17, 18 |
 | 01-12-2026 | Implementacja DeckRepository, FlashcardRepository, DeckService i DeckController (CRUD zestawów PRIVATE/PUBLIC, autoryzacja 403 właściciel/ADMIN, transakcyjne usuwanie z ON DELETE CASCADE i testy) (KAN-49) | `src/repositories/DeckRepositoryInterface.php`, `src/repositories/PgDeckRepository.php`, `src/repositories/FlashcardRepositoryInterface.php`, `src/repositories/PgFlashcardRepository.php`, `src/services/DeckService.php`, `src/controllers/DeckController.php`, `public/views/decks/*`, `tests/Unit/DeckServiceTest.php`, `AGENTS.md` | 4, 10, 22, 25, 26, 31 |
 | 01-12-2026 | Implementacja FlashcardService i FlashcardController: dodawanie, edycja i usuwanie fiszek z walidacją długości, weryfikacją właściciela oraz API JSON POST /api/decks/{id}/flashcards (KAN-50) | `src/services/FlashcardService.php`, `src/controllers/FlashcardController.php`, `src/core/Bootstrap.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/FlashcardServiceTest.php`, `AGENTS.md` | 4, 15, 22, 31 |
+| 01-12-2026 | Odkrywanie publicznych zestawów: parametryzowane wyszukiwanie ILIKE z JOIN do autora, paginacja GET /discover, live search Fetch GET /api/decks/public z debounce oraz inicjalizacja własnego postępu Leitnera użytkownika (KAN-51) | `src/controllers/DiscoverController.php`, `src/services/DeckService.php`, `src/repositories/PgDeckRepository.php`, `public/views/decks/discover.html.php`, `public/js/discover.js`, `tests/Unit/DiscoverDecksTest.php`, `AGENTS.md` | 4, 15, 26, 31 |

@@ -97,6 +97,34 @@ final class InMemoryDeckRepository implements DeckRepositoryInterface
         unset($this->decks[$deckId]);
         $this->deletedInTxCount++;
     }
+
+    public function searchPublicDecks(?string $query = null, int $page = 1, int $perPage = 10, string $sort = 'newest'): array
+    {
+        $filtered = array_values(array_filter(
+            $this->decks,
+            static fn (Deck $d): bool => $d->isPublic()
+        ));
+
+        return [
+            'items' => array_map(
+                static fn (Deck $d): array => [
+                    'deck' => $d,
+                    'author_username' => 'Author',
+                    'flashcard_count' => $d->getFlashcardCount(),
+                ],
+                $filtered
+            ),
+            'total' => count($filtered),
+            'page' => $page,
+            'per_page' => $perPage,
+            'total_pages' => max(1, (int) ceil(count($filtered) / max(1, $perPage))),
+        ];
+    }
+
+    public function initializeUserProgressForDeck(int $userId, int $deckId): int
+    {
+        return 0;
+    }
 }
 
 final class InMemoryFlashcardRepository implements FlashcardRepositoryInterface
