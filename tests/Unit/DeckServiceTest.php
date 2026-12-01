@@ -307,4 +307,34 @@ final class DeckServiceTest extends TestCase
         $this->assertSame(0, (int) $pdo->query('SELECT COUNT(*) FROM flashcards')->fetchColumn());
         $this->assertSame(0, (int) $pdo->query('SELECT COUNT(*) FROM user_flashcard_progress')->fetchColumn());
     }
+
+    public function testMyDecksViewRendersCardsAndEmptyState(): void
+    {
+        $_SESSION = [];
+        $session = new \App\Core\Session(new Config('dev', true, 'http://localhost', 'UTC', 8080));
+        $session->set('user_id', 10);
+        $session->set('user', $this->owner);
+
+        $controller = new \App\Controller\DeckController(null, $session, $this->service);
+
+        // 1. Stan pusty
+        $emptyResponse = $controller->index(new \App\Core\Http\Request('GET', '/decks'));
+        $this->assertSame(200, $emptyResponse->getStatusCode());
+        $this->assertStringContainsString('decks-empty-state', $emptyResponse->getContent());
+
+        // 2. Zestawy na liście z postępem (%) i powtórkami
+        $this->service->createDeck($this->owner, [
+            'title' => 'Angielski B2',
+            'description' => 'Zaawansowane zwroty',
+            'visibility' => 'PUBLIC',
+        ]);
+
+        $listResponse = $controller->index(new \App\Core\Http\Request('GET', '/decks'));
+        $html = $listResponse->getContent();
+        $this->assertSame(200, $listResponse->getStatusCode());
+        $this->assertStringContainsString('Angielski B2', $html);
+        $this->assertStringContainsString('Nowy zestaw', $html);
+        $this->assertStringContainsString('Metoda Leitnera aktywna', $html);
+        $this->assertStringNotContainsString('figma.com/api/mcp/asset', $html);
+    }
 }

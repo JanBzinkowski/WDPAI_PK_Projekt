@@ -87,6 +87,7 @@ my-app/
 │   ├── js/
 │   │   ├── auth-login.js         # walidacja formularza logowania w ES6
 │   │   ├── auth-register.js      # walidacja formularza rejestracji w ES6
+│   │   ├── decks-index.js        # interakcje widoku Moje Zestawy (panel tworzenia, live filter, menu opcji)
 │   │   ├── discover.js           # wyszukiwanie na żywo (Fetch + debounce) publicznych zestawów
 │   │   ├── main.js               # główny moduł JS aplikacji (motyw light/dark/system, alerty)
 │   │   ├── profile-edit.js       # walidacja i obsługa Fetch formularzy edycji profilu i hasła
@@ -102,7 +103,7 @@ my-app/
 │       │   └── index.html.php    # widok Profil i Ustawienia mobile zgodny z Figma (2:2024)
 │       ├── decks/
 │       │   ├── discover.html.php # widok Odkrywaj publiczne zestawy z paginacją i sortowaniem
-│       │   ├── index.html.php    # widok listy zestawów fiszek użytkownika
+│       │   ├── index.html.php    # widok Moje Zestawy mobile zgodny z Figma (2:223) z paskiem opanowania i stanem pustym
 │       │   └── show.html.php     # widok szczegółów zestawu fiszek
 │       ├── home.html.php
 │       ├── layout.html.php       # główny layout z partialami (header, nav, footer) i anty-FOUC
@@ -389,3 +390,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 01-12-2026 | Implementacja DeckRepository, FlashcardRepository, DeckService i DeckController (CRUD zestawów PRIVATE/PUBLIC, autoryzacja 403 właściciel/ADMIN, transakcyjne usuwanie z ON DELETE CASCADE i testy) (KAN-49) | `src/repositories/DeckRepositoryInterface.php`, `src/repositories/PgDeckRepository.php`, `src/repositories/FlashcardRepositoryInterface.php`, `src/repositories/PgFlashcardRepository.php`, `src/services/DeckService.php`, `src/controllers/DeckController.php`, `public/views/decks/*`, `tests/Unit/DeckServiceTest.php`, `AGENTS.md` | 4, 10, 22, 25, 26, 31 |
 | 01-12-2026 | Implementacja FlashcardService i FlashcardController: dodawanie, edycja i usuwanie fiszek z walidacją długości, weryfikacją właściciela oraz API JSON POST /api/decks/{id}/flashcards (KAN-50) | `src/services/FlashcardService.php`, `src/controllers/FlashcardController.php`, `src/core/Bootstrap.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/FlashcardServiceTest.php`, `AGENTS.md` | 4, 15, 22, 31 |
 | 01-12-2026 | Odkrywanie publicznych zestawów: parametryzowane wyszukiwanie ILIKE z JOIN do autora, paginacja GET /discover, live search Fetch GET /api/decks/public z debounce oraz inicjalizacja własnego postępu Leitnera użytkownika (KAN-51) | `src/controllers/DiscoverController.php`, `src/services/DeckService.php`, `src/repositories/PgDeckRepository.php`, `public/views/decks/discover.html.php`, `public/js/discover.js`, `tests/Unit/DiscoverDecksTest.php`, `AGENTS.md` | 4, 15, 26, 31 |
+| 01-12-2026 | Responsywny widok Moje Zestawy (mobile) zgodny z Figma: karty z procentem opanowania i liczbą powtórek na dziś, filtry kategorii, stan pusty i panel nowego zestawu (KAN-52) | `public/views/decks/index.html.php`, `public/js/decks-index.js`, `public/css/main.css`, `public/images/figma/decks/*`, `src/controllers/DeckController.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/DeckServiceTest.php`, `AGENTS.md` | 9, 16, 17 |

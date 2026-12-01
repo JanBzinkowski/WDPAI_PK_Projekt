@@ -41,6 +41,12 @@ final class DeckController extends AppController
         $filter = (string) $request->getQuery('filter', 'all');
 
         $overview = $this->getDeckService()->getUserDecksOverview($actorId, $searchStr, $filter);
+        $allItems = ($filter === 'all' && ($searchStr === null || $searchStr === ''))
+            ? $overview
+            : $this->getDeckService()->getUserDecksOverview($actorId, null, 'all');
+
+        $mineCount = count(array_filter($allItems, static fn (array $i): bool => !empty($i['is_owner'])));
+        $savedCount = count($allItems) - $mineCount;
 
         if ($request->expectsJson()) {
             return $this->json([
@@ -64,6 +70,11 @@ final class DeckController extends AppController
         return $this->render('decks/index', [
             'pageTitle' => t('decks.my_decks_title') . ' - MemoSwipe',
             'items' => $overview,
+            'counts' => [
+                'all' => count($allItems),
+                'mine' => $mineCount,
+                'saved' => $savedCount,
+            ],
             'searchQuery' => $searchStr ?? '',
             'activeFilter' => $filter,
             'activeNav' => 'decks',
