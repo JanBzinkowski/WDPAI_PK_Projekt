@@ -104,7 +104,7 @@ final class Bootstrap
         );
         $container->instance(
             \App\Controller\DeckController::class,
-            new \App\Controller\DeckController($view, $session, $deckService, $userRepository)
+            new \App\Controller\DeckController($view, $session, $deckService, $userRepository, $statsService)
         );
         $container->instance(
             \App\Controller\FlashcardController::class,

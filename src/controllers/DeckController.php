@@ -20,16 +20,19 @@ final class DeckController extends AppController
 {
     private ?DeckService $deckService;
     private ?UserRepositoryInterface $userRepository;
+    private ?\App\Service\UserStatsService $statsService;
 
     public function __construct(
         ?View $view = null,
         ?Session $session = null,
         ?DeckService $deckService = null,
-        ?UserRepositoryInterface $userRepository = null
+        ?UserRepositoryInterface $userRepository = null,
+        ?\App\Service\UserStatsService $statsService = null
     ) {
         parent::__construct($view, $session);
         $this->deckService = $deckService;
         $this->userRepository = $userRepository;
+        $this->statsService = $statsService;
     }
 
     public function index(Request $request): Response
@@ -107,12 +110,33 @@ final class DeckController extends AppController
             ]);
         }
 
+        $gamification = [
+            'streak' => 0,
+            'coins' => $actor->getCoins(),
+            'gems' => $actor->getGems(),
+            'level' => 1,
+        ];
+
+        if ($this->statsService !== null && $actor->getId() !== null) {
+            try {
+                $uStats = $this->statsService->getUserStats((int) $actor->getId());
+                $gamification = [
+                    'streak' => (int) ($uStats['current_streak'] ?? 0),
+                    'coins' => (int) ($uStats['coins'] ?? $actor->getCoins()),
+                    'gems' => (int) ($uStats['gems'] ?? $actor->getGems()),
+                    'level' => (int) ($uStats['progression']['level'] ?? 1),
+                ];
+            } catch (\Throwable) {
+            }
+        }
+
         return $this->render('decks/show', [
             'pageTitle' => $details['deck']->getTitle() . ' - MemoSwipe',
             'deck' => $details['deck'],
             'canManage' => $details['can_manage'],
             'flashcardItems' => $details['flashcards'],
             'deckStats' => $details['stats'],
+            'gamification' => $gamification,
             'activeNav' => 'decks',
             'success' => $this->session?->getFlash('success'),
             'error' => $this->session?->getFlash('error'),

@@ -87,6 +87,7 @@ my-app/
 │   ├── js/
 │   │   ├── auth-login.js         # walidacja formularza logowania w ES6
 │   │   ├── auth-register.js      # walidacja formularza rejestracji w ES6
+│   │   ├── deck-detail.js        # dodawanie/edycja/usuwanie fiszek Fetch API w szczegółach zestawu
 │   │   ├── decks-index.js        # interakcje widoku Moje Zestawy (panel tworzenia, live filter, menu opcji)
 │   │   ├── discover.js           # wyszukiwanie na żywo (Fetch + debounce) publicznych zestawów
 │   │   ├── main.js               # główny moduł JS aplikacji (motyw light/dark/system, alerty)
@@ -104,7 +105,7 @@ my-app/
 │       ├── decks/
 │       │   ├── discover.html.php # widok Odkrywaj publiczne zestawy z paginacją i sortowaniem
 │       │   ├── index.html.php    # widok Moje Zestawy mobile zgodny z Figma (2:223) z paskiem opanowania i stanem pustym
-│       │   └── show.html.php     # widok szczegółów zestawu fiszek
+│       │   └── show.html.php     # widok Szczegóły Zestawu mobile zgodny z Figma (2:489) z 5 etapami Leitnera
 │       ├── home.html.php
 │       ├── layout.html.php       # główny layout z partialami (header, nav, footer) i anty-FOUC
 │       ├── not-found.html.php
@@ -322,8 +323,8 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 13 | PHP (nowoczesny, typy, obsługa błędów) | 🟨 | PHP 8.3, `strict_types`, Composer PSR-4 autoloader |
 | 14 | JavaScript (walidacja, zdarzenia, DOM, moduły) | ✅ | public/js (auth-login.js, auth-register.js, main.js) w ES6, walidacja zdarzeń, obsługa ARIA aria-invalid |
 | 15 | Fetch API (GET + POST, JSON, statusy, loading) | ✅ | Fetch GET (`/api/me/stats`, `/api/decks/public`) + POST/PATCH (`/api/decks/{id}/flashcards`, `/api/settings`, `/api/profile/avatar`) z obsługą loading i statusów HTTP |
-| 16 | Design (spójny, CSS w plikach) | 🟨 | public/css/main.css, spójna paleta kolorów, karty, formularze, media queries mobile |
-| 17 | Responsywność (≥5 widoków) | ⬜ | |
+| 16 | Design (spójny, CSS w plikach) | ✅ | `public/css/main.css` z systemem tokenów Figma MemoSwipe, kartami Bento, bez stylów inline |
+| 17 | Responsywność (≥5 widoków) | ✅ | 7 responsywnych widoków mobile/tablet/desktop (`login`, `register`, `profile/index`, `profile/edit`, `decks/index`, `decks/show`, `decks/discover`) |
 | 18 | Dark/light mode (`data-theme`, localStorage, prefers-color-scheme, anty-FOUC) | ✅ | zmienne CSS `data-theme` w `main.css`, anty-FOUC w `layout.html.php`, przełącznik Jasny/Ciemny/System w `main.js` i `settings.js` + zapis w DB |
 | 19 | WCAG + raport (Lighthouse/axe/WAVE) w README | ⬜ | |
 | 20 | Logowanie (hash, bezpieczny komunikat, redirect) | ✅ | password_verify, password_needs_rehash, bezpieczny komunikat błędu, rate limiting |
@@ -337,7 +338,7 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 28 | Brak replikacji kodu | 🟨 | |
 | 29 | Czystość kodu | 🟨 | |
 | 30 | Tłumaczenia PL/EN (także walidacja/błędy) | 🟨 | App\Core\Translator (PL/EN w lang/pl.php i lang/en.php), komunikaty walidacji w Validator |
-| 31 | Testy jednostkowe (+ polecenie uruchomienia) | ⬜ | zależność `phpunit/phpunit` dodana w `composer.json` |
+| 31 | Testy jednostkowe (+ polecenie uruchomienia) | ✅ | zestaw testów PHPUnit (`tests/Unit/*`, ~90 testów) uruchamiany w kontenerze PHP |
 | 32 | CRON (harmonogram, log, idempotencja) | ⬜ | |
 | 33 | PHPMailer / SMTP (Mailpit lokalnie) | ⬜ | usługa mailpit istnieje; zależność `phpmailer/phpmailer` w `composer.json` |
 | 34 | Upload zdjęcia (rozmiar, MIME, rozszerzenie, unikalna nazwa, ścieżka w DB) | ✅ | `ImageUploadService` (limit 2MB, `finfo`, `getimagesize`, `random_bytes`, GD 256x256, `users.avatar_path`, blokada PHP w nginx `/uploads`) |
@@ -391,3 +392,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 01-12-2026 | Implementacja FlashcardService i FlashcardController: dodawanie, edycja i usuwanie fiszek z walidacją długości, weryfikacją właściciela oraz API JSON POST /api/decks/{id}/flashcards (KAN-50) | `src/services/FlashcardService.php`, `src/controllers/FlashcardController.php`, `src/core/Bootstrap.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/FlashcardServiceTest.php`, `AGENTS.md` | 4, 15, 22, 31 |
 | 01-12-2026 | Odkrywanie publicznych zestawów: parametryzowane wyszukiwanie ILIKE z JOIN do autora, paginacja GET /discover, live search Fetch GET /api/decks/public z debounce oraz inicjalizacja własnego postępu Leitnera użytkownika (KAN-51) | `src/controllers/DiscoverController.php`, `src/services/DeckService.php`, `src/repositories/PgDeckRepository.php`, `public/views/decks/discover.html.php`, `public/js/discover.js`, `tests/Unit/DiscoverDecksTest.php`, `AGENTS.md` | 4, 15, 26, 31 |
 | 01-12-2026 | Responsywny widok Moje Zestawy (mobile) zgodny z Figma: karty z procentem opanowania i liczbą powtórek na dziś, filtry kategorii, stan pusty i panel nowego zestawu (KAN-52) | `public/views/decks/index.html.php`, `public/js/decks-index.js`, `public/css/main.css`, `public/images/figma/decks/*`, `src/controllers/DeckController.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/DeckServiceTest.php`, `AGENTS.md` | 9, 16, 17 |
+| 01-12-2026 | Responsywny widok Szczegóły Zestawu (mobile) zgodny z Figma: wizualizacja 5 pudełek Leitnera, metryki zestawu, lista fiszek, start powtórek oraz warunkowe akcje edycji/usuwania wyłącznie dla właściciela (KAN-53) | `public/views/decks/show.html.php`, `public/js/deck-detail.js`, `public/css/main.css`, `public/images/figma/deck-detail/*`, `src/controllers/DeckController.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/DeckServiceTest.php`, `AGENTS.md` | 9, 15, 16, 17, 22 |

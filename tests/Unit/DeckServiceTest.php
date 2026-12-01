@@ -337,4 +337,54 @@ final class DeckServiceTest extends TestCase
         $this->assertStringContainsString('Metoda Leitnera aktywna', $html);
         $this->assertStringNotContainsString('figma.com/api/mcp/asset', $html);
     }
+
+    public function testDeckDetailsViewShowsOwnerControlsAndHidesThemForNonOwner(): void
+    {
+        $deck = $this->service->createDeck($this->owner, [
+            'title' => 'Podstawy PHP',
+            'description' => 'Kluczowe pojęcia i OOP w PHP 8+',
+            'visibility' => 'PUBLIC',
+        ]);
+        $deckId = (int) $deck->getId();
+
+        $this->cardRepo->create(new Flashcard(
+            null,
+            $deckId,
+            'Czym jest operator Null Coalescing (??) w PHP?',
+            'Zwraca pierwszy nie-nullowy operand.',
+            'Składnia & Operatory'
+        ));
+
+        $_SESSION = [];
+        $ownerSession = new \App\Core\Session(new Config('dev', true, 'http://localhost', 'UTC', 8080));
+        $ownerSession->set('user_id', 10);
+        $ownerSession->set('user', $this->owner);
+
+        $ownerController = new \App\Controller\DeckController(null, $ownerSession, $this->service);
+        $ownerHtml = $ownerController->show(new \App\Core\Http\Request('GET', "/decks/{$deckId}"), $deckId)->getContent();
+
+        $this->assertStringContainsString('System Leitnera', $ownerHtml);
+        $this->assertStringContainsString('Rozpocznij powtórkę', $ownerHtml);
+        $this->assertStringContainsString('Null Coalescing', $ownerHtml);
+        $this->assertStringContainsString('toggle-edit-deck-btn', $ownerHtml);
+        $this->assertStringContainsString('toggle-add-card-btn', $ownerHtml);
+        $this->assertStringContainsString('data-toggle-card-edit', $ownerHtml);
+        $this->assertStringNotContainsString('figma.com/api/mcp/asset', $ownerHtml);
+
+        // Dla innego zalogowanego użytkownika (nie-właściciela): tylko podgląd i nauka
+        $_SESSION = [];
+        $strangerSession = new \App\Core\Session(new Config('dev', true, 'http://localhost', 'UTC', 8080));
+        $strangerSession->set('user_id', 20);
+        $strangerSession->set('user', $this->stranger);
+
+        $strangerController = new \App\Controller\DeckController(null, $strangerSession, $this->service);
+        $strangerHtml = $strangerController->show(new \App\Core\Http\Request('GET', "/decks/{$deckId}"), $deckId)->getContent();
+
+        $this->assertStringContainsString('System Leitnera', $strangerHtml);
+        $this->assertStringContainsString('Rozpocznij powtórkę', $strangerHtml);
+        $this->assertStringContainsString('Null Coalescing', $strangerHtml);
+        $this->assertStringNotContainsString('toggle-edit-deck-btn', $strangerHtml);
+        $this->assertStringNotContainsString('toggle-add-card-btn', $strangerHtml);
+        $this->assertStringNotContainsString('data-toggle-card-edit', $strangerHtml);
+    }
 }
