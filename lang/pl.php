@@ -111,4 +111,15 @@ return [
         'invalid_timezone' => 'Wybrana strefa czasowa jest nieprawidłowa.',
         'invalid_boolean' => 'Nieprawidłowa wartość logiczna przełącznika.',
     ],
+    'decks' => [
+        'my_decks_title' => 'Moje zestawy',
+        'new_deck' => 'Nowy zestaw',
+        'empty_state' => 'Nie masz jeszcze żadnych zestawów fiszek. Utwórz swój pierwszy zestaw!',
+        'not_found' => 'Zestaw nie został znaleziony.',
+        'forbidden' => 'Brak uprawnień do modyfikacji tego zestawu.',
+        'invalid_visibility' => 'Widoczność zestawu musi mieć wartość PRIVATE lub PUBLIC.',
+        'created_success' => 'Zestaw został pomyślnie utworzony.',
+        'updated_success' => 'Zestaw został zaktualizowany.',
+        'deleted_success' => 'Zestaw został usunięty wraz z powiązanymi fiszkami.',
+    ],
 ];

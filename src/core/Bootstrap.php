@@ -69,6 +69,17 @@ final class Bootstrap
         $statsService = new \App\Service\UserStatsService($statsRepository, $levelService);
         $container->instance(\App\Service\UserStatsService::class, $statsService);
 
+        $deckRepository = new \App\Repository\PgDeckRepository($database);
+        $container->instance(\App\Repository\DeckRepositoryInterface::class, $deckRepository);
+        $container->instance(\App\Repository\PgDeckRepository::class, $deckRepository);
+
+        $flashcardRepository = new \App\Repository\PgFlashcardRepository($database);
+        $container->instance(\App\Repository\FlashcardRepositoryInterface::class, $flashcardRepository);
+        $container->instance(\App\Repository\PgFlashcardRepository::class, $flashcardRepository);
+
+        $deckService = new \App\Service\DeckService($deckRepository, $flashcardRepository, $translator);
+        $container->instance(\App\Service\DeckService::class, $deckService);
+
         $view = new View();
         $container->instance(View::class, $view);
 
@@ -87,6 +98,10 @@ final class Bootstrap
         $container->instance(
             \App\Controller\ProfileController::class,
             new \App\Controller\ProfileController($view, $session, $statsService, $settingsService)
+        );
+        $container->instance(
+            \App\Controller\DeckController::class,
+            new \App\Controller\DeckController($view, $session, $deckService, $userRepository)
         );
 
         $errorHandler = new ErrorHandler($config);
@@ -173,6 +188,38 @@ final class Bootstrap
             '/api/me/stats',
             \App\Controller\ProfileController::class,
             'meStats',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+
+        // Zestawy fiszek (CRUD - KAN-49)
+        $this->router->get(
+            '/decks',
+            \App\Controller\DeckController::class,
+            'index',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/decks',
+            \App\Controller\DeckController::class,
+            'store',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->get(
+            '/decks/{id:\d+}',
+            \App\Controller\DeckController::class,
+            'show',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/decks/{id:\d+}/edit',
+            \App\Controller\DeckController::class,
+            'update',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/decks/{id:\d+}/delete',
+            \App\Controller\DeckController::class,
+            'delete',
             [\App\Core\Middleware\AuthMiddleware::class]
         );
     }

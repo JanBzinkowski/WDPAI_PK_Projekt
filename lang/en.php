@@ -111,4 +111,15 @@ return [
         'invalid_timezone' => 'Selected time zone is invalid.',
         'invalid_boolean' => 'Invalid toggle value.',
     ],
+    'decks' => [
+        'my_decks_title' => 'My decks',
+        'new_deck' => 'New deck',
+        'empty_state' => 'You do not have any flashcard decks yet. Create your first deck!',
+        'not_found' => 'Deck was not found.',
+        'forbidden' => 'You do not have permission to modify this deck.',
+        'invalid_visibility' => 'Deck visibility must be PRIVATE or PUBLIC.',
+        'created_success' => 'Deck created successfully.',
+        'updated_success' => 'Deck updated successfully.',
+        'deleted_success' => 'Deck and its flashcards deleted successfully.',
+    ],
 ];

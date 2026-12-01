@@ -99,6 +99,9 @@ my-app/
 │       ├── profile/
 │       │   ├── edit.html.php     # widok Bezpieczeństwo i konto (edycja profilu, avatar i zmiana hasła)
 │       │   └── index.html.php    # widok Profil i Ustawienia mobile zgodny z Figma (2:2024)
+│       ├── decks/
+│       │   ├── index.html.php    # widok listy zestawów fiszek użytkownika
+│       │   └── show.html.php     # widok szczegółów zestawu fiszek
 │       ├── home.html.php
 │       ├── layout.html.php       # główny layout z partialami (header, nav, footer) i anty-FOUC
 │       ├── not-found.html.php
@@ -110,6 +113,7 @@ my-app/
     ├── controllers/
     │   ├── AppController.php     # App\Controller\AppController: abstrakcyjny kontroler bazowy, render()
     │   ├── AuthController.php    # App\Controller\AuthController: logowanie, rejestracja, wylogowanie
+    │   ├── DeckController.php    # App\Controller\DeckController: CRUD zestawów fiszek (HTML/JSON)
     │   ├── DefaultController.php # App\Controller\DefaultController: index, notFound
     │   ├── ProfileController.php # App\Controller\ProfileController: GET /api/me/stats i widok profilu
     │   ├── ProjectController.php # App\Controller\ProjectController: index, show(int $id)
@@ -117,6 +121,10 @@ my-app/
     │   └── UserController.php    # App\Controller\UserController: edycja profilu, avatar i zmiana hasła
     ├── repositories/
     │   ├── BaseRepository.php    # klasa bazowa repozytoriów PDO z transakcjami
+    │   ├── DeckRepositoryInterface.php
+    │   ├── FlashcardRepositoryInterface.php
+    │   ├── PgDeckRepository.php  # repozytorium zestawów PostgreSQL (CRUD, statystyki, transakcyjne usuwanie)
+    │   ├── PgFlashcardRepository.php # repozytorium fiszek PostgreSQL z postępem Leitnera
     │   ├── PgUserRepository.php  # repozytorium użytkowników PostgreSQL
     │   ├── PgUserSettingsRepository.php # repozytorium ustawień użytkownika (ON CONFLICT DO UPDATE)
     │   ├── PgUserStatsRepository.php # repozytorium widoku v_user_stats
@@ -126,6 +134,7 @@ my-app/
     │   └── UserStatsRepositoryInterface.php
     ├── services/
     │   ├── AuthService.php       # App\Service\AuthService: rejestracja i uwierzytelnianie
+    │   ├── DeckService.php       # App\Service\DeckService: CRUD zestawów, autoryzacja DeckPolicy, widoczność
     │   ├── ImageUploadService.php # App\Service\ImageUploadService: bezpieczny upload i skalowanie GD 256px avatarów
     │   ├── LevelService.php      # App\Service\LevelService: krzywa poziomów EXP, rangi i obramówki poziomów
     │   ├── LoginRateLimiter.php  # App\Service\LoginRateLimiter: ochrona przed brute-force
@@ -185,6 +194,11 @@ Docelowe katalogi (tworzyć zgodnie z tym układem):
 | PATCH  | `/api/settings`  | SettingsController::update    | statyczna           | zapis celu dziennego (1-500), motywu, powiadomień i strefy (Fetch JSON, CSRF) |
 | GET    | `/profile`       | ProfileController::index      | statyczna           | widok Profil i Ustawienia mobile wg Figma (AuthMiddleware) |
 | GET    | `/api/me/stats`  | ProfileController::meStats    | statyczna           | statystyki użytkownika z `v_user_stats`, serie i poziom EXP (JSON) |
+| GET    | `/decks`         | DeckController::index         | statyczna           | lista zestawów użytkownika z filtrowaniem i wyszukiwaniem `?q=` |
+| POST   | `/decks`         | DeckController::store         | statyczna           | utworzenie nowego zestawu (PRIVATE/PUBLIC, CSRF) |
+| GET    | `/decks/{id:\d+}`| DeckController::show          | path param (`\d+`)  | szczegóły zestawu (404 dla prywatnego cudzego zestawu) |
+| POST   | `/decks/{id:\d+}/edit` | DeckController::update   | path param (`\d+`)  | edycja zestawu tylko przez właściciela lub ADMIN (403) |
+| POST   | `/decks/{id:\d+}/delete` | DeckController::delete | path param (`\d+`)  | transakcyjne usunięcie zestawu z kaskadą (403 dla nie-właściciela) |
 | *      | brak dopasowania | DefaultController::notFound   | fallback            | HTTP 404 |
 
 ## 5. Uruchomienie
@@ -357,3 +371,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 30-11-2026 | Ustawienia preferencji użytkownika: cel dzienny (1–500), powiadomienia o powtórkach, wybór motywu Jasny/Ciemny/System (localStorage + DB) i strefa czasowa przez PATCH /api/settings (KAN-46) | `src/models/UserSettings.php`, `src/repositories/UserSettingsRepositoryInterface.php`, `src/repositories/PgUserSettingsRepository.php`, `src/services/UserSettingsService.php`, `src/controllers/SettingsController.php`, `public/js/settings.js`, `public/js/main.js`, `public/views/layout.html.php`, `database/schema.sql`, `docker/db/01_schema.sql`, `database/seed.sql`, `database/dump.sql`, `README.md`, `tests/Unit/UserSettingsServiceTest.php`, `AGENTS.md` | 15, 18, 30, 31 |
 | 30-11-2026 | Serwis statystyk użytkownika UserStatsService (v_user_stats, aktualna i rekordowa seria, talie), krzywa poziomów EXP LevelService oraz endpoint GET /api/me/stats (KAN-47) | `src/services/UserStatsService.php`, `src/services/LevelService.php`, `src/repositories/UserStatsRepositoryInterface.php`, `src/repositories/PgUserStatsRepository.php`, `src/controllers/ProfileController.php`, `src/core/Bootstrap.php`, `tests/Unit/UserStatsServiceTest.php`, `AGENTS.md` | 15, 25, 31 |
 | 30-11-2026 | Responsywny widok Profil i Ustawienia (mobile) zgodny z Figma (karta profilu z avatarem, obramówka poziomu, pasek XP, kafelki statystyk, cel dzienny, wygląd, ustawienia Fetch, wylogowanie oraz wspólny header/bottom nav) (KAN-48) | `public/views/profile/index.html.php`, `public/views/partials/header.html.php`, `public/views/partials/nav.html.php`, `public/js/profile.js`, `public/css/main.css`, `public/images/figma/profile/*`, `src/controllers/ProfileController.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/UserStatsServiceTest.php`, `AGENTS.md` | 9, 15, 16, 17, 18 |
+| 01-12-2026 | Implementacja DeckRepository, FlashcardRepository, DeckService i DeckController (CRUD zestawów PRIVATE/PUBLIC, autoryzacja 403 właściciel/ADMIN, transakcyjne usuwanie z ON DELETE CASCADE i testy) (KAN-49) | `src/repositories/DeckRepositoryInterface.php`, `src/repositories/PgDeckRepository.php`, `src/repositories/FlashcardRepositoryInterface.php`, `src/repositories/PgFlashcardRepository.php`, `src/services/DeckService.php`, `src/controllers/DeckController.php`, `public/views/decks/*`, `tests/Unit/DeckServiceTest.php`, `AGENTS.md` | 4, 10, 22, 25, 26, 31 |
