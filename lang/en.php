@@ -122,4 +122,11 @@ return [
         'updated_success' => 'Deck updated successfully.',
         'deleted_success' => 'Deck and its flashcards deleted successfully.',
     ],
+    'flashcards' => [
+        'created_success' => 'Flashcard added to deck.',
+        'updated_success' => 'Flashcard updated successfully.',
+        'deleted_success' => 'Flashcard deleted from deck.',
+        'not_found' => 'Flashcard was not found in this deck.',
+        'forbidden' => 'You can only manage flashcards in your own decks.',
+    ],
 ];

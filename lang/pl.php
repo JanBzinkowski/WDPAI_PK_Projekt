@@ -122,4 +122,11 @@ return [
         'updated_success' => 'Zestaw został zaktualizowany.',
         'deleted_success' => 'Zestaw został usunięty wraz z powiązanymi fiszkami.',
     ],
+    'flashcards' => [
+        'created_success' => 'Fiszka została dodana do zestawu.',
+        'updated_success' => 'Fiszka została zaktualizowana.',
+        'deleted_success' => 'Fiszka została usunięta z zestawu.',
+        'not_found' => 'Fiszka nie została znaleziona w tym zestawie.',
+        'forbidden' => 'Możesz dodawać, edytować i usuwać fiszki wyłącznie we własnych zestawach.',
+    ],
 ];

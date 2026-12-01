@@ -115,6 +115,7 @@ my-app/
     │   ├── AuthController.php    # App\Controller\AuthController: logowanie, rejestracja, wylogowanie
     │   ├── DeckController.php    # App\Controller\DeckController: CRUD zestawów fiszek (HTML/JSON)
     │   ├── DefaultController.php # App\Controller\DefaultController: index, notFound
+    │   ├── FlashcardController.php # App\Controller\FlashcardController: dodawanie, edycja i usuwanie fiszek (JSON/HTML)
     │   ├── ProfileController.php # App\Controller\ProfileController: GET /api/me/stats i widok profilu
     │   ├── ProjectController.php # App\Controller\ProjectController: index, show(int $id)
     │   ├── SettingsController.php # App\Controller\SettingsController: GET/PATCH /api/settings (preferencje JSON)
@@ -135,6 +136,7 @@ my-app/
     ├── services/
     │   ├── AuthService.php       # App\Service\AuthService: rejestracja i uwierzytelnianie
     │   ├── DeckService.php       # App\Service\DeckService: CRUD zestawów, autoryzacja DeckPolicy, widoczność
+    │   ├── FlashcardService.php  # App\Service\FlashcardService: dodawanie, edycja i usuwanie fiszek z walidacją limitów
     │   ├── ImageUploadService.php # App\Service\ImageUploadService: bezpieczny upload i skalowanie GD 256px avatarów
     │   ├── LevelService.php      # App\Service\LevelService: krzywa poziomów EXP, rangi i obramówki poziomów
     │   ├── LoginRateLimiter.php  # App\Service\LoginRateLimiter: ochrona przed brute-force
@@ -199,6 +201,12 @@ Docelowe katalogi (tworzyć zgodnie z tym układem):
 | GET    | `/decks/{id:\d+}`| DeckController::show          | path param (`\d+`)  | szczegóły zestawu (404 dla prywatnego cudzego zestawu) |
 | POST   | `/decks/{id:\d+}/edit` | DeckController::update   | path param (`\d+`)  | edycja zestawu tylko przez właściciela lub ADMIN (403) |
 | POST   | `/decks/{id:\d+}/delete` | DeckController::delete | path param (`\d+`)  | transakcyjne usunięcie zestawu z kaskadą (403 dla nie-właściciela) |
+| POST   | `/api/decks/{id:\d+}/flashcards` | FlashcardController::store | path param (`\d+`) | API JSON dodawania fiszki bez przeładowania (201, właściciel) |
+| PATCH  | `/api/decks/{deckId:\d+}/flashcards/{cardId:\d+}` | FlashcardController::update | path param (`\d+`) | API JSON edycji fiszki (właściciel) |
+| DELETE | `/api/decks/{deckId:\d+}/flashcards/{cardId:\d+}` | FlashcardController::delete | path param (`\d+`) | API JSON usunięcia fiszki (właściciel) |
+| POST   | `/decks/{id:\d+}/flashcards` | FlashcardController::store | path param (`\d+`) | formularzowe dodanie fiszki w zestawie |
+| POST   | `/decks/{deckId:\d+}/flashcards/{cardId:\d+}/edit` | FlashcardController::update | path param (`\d+`) | formularzowa edycja fiszki w zestawie |
+| POST   | `/decks/{deckId:\d+}/flashcards/{cardId:\d+}/delete` | FlashcardController::delete | path param (`\d+`) | formularzowe usunięcie fiszki w zestawie |
 | *      | brak dopasowania | DefaultController::notFound   | fallback            | HTTP 404 |
 
 ## 5. Uruchomienie
@@ -372,3 +380,4 @@ Status: ⬜ brak · 🟨 częściowo · ✅ zrobione
 | 30-11-2026 | Serwis statystyk użytkownika UserStatsService (v_user_stats, aktualna i rekordowa seria, talie), krzywa poziomów EXP LevelService oraz endpoint GET /api/me/stats (KAN-47) | `src/services/UserStatsService.php`, `src/services/LevelService.php`, `src/repositories/UserStatsRepositoryInterface.php`, `src/repositories/PgUserStatsRepository.php`, `src/controllers/ProfileController.php`, `src/core/Bootstrap.php`, `tests/Unit/UserStatsServiceTest.php`, `AGENTS.md` | 15, 25, 31 |
 | 30-11-2026 | Responsywny widok Profil i Ustawienia (mobile) zgodny z Figma (karta profilu z avatarem, obramówka poziomu, pasek XP, kafelki statystyk, cel dzienny, wygląd, ustawienia Fetch, wylogowanie oraz wspólny header/bottom nav) (KAN-48) | `public/views/profile/index.html.php`, `public/views/partials/header.html.php`, `public/views/partials/nav.html.php`, `public/js/profile.js`, `public/css/main.css`, `public/images/figma/profile/*`, `src/controllers/ProfileController.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/UserStatsServiceTest.php`, `AGENTS.md` | 9, 15, 16, 17, 18 |
 | 01-12-2026 | Implementacja DeckRepository, FlashcardRepository, DeckService i DeckController (CRUD zestawów PRIVATE/PUBLIC, autoryzacja 403 właściciel/ADMIN, transakcyjne usuwanie z ON DELETE CASCADE i testy) (KAN-49) | `src/repositories/DeckRepositoryInterface.php`, `src/repositories/PgDeckRepository.php`, `src/repositories/FlashcardRepositoryInterface.php`, `src/repositories/PgFlashcardRepository.php`, `src/services/DeckService.php`, `src/controllers/DeckController.php`, `public/views/decks/*`, `tests/Unit/DeckServiceTest.php`, `AGENTS.md` | 4, 10, 22, 25, 26, 31 |
+| 01-12-2026 | Implementacja FlashcardService i FlashcardController: dodawanie, edycja i usuwanie fiszek z walidacją długości, weryfikacją właściciela oraz API JSON POST /api/decks/{id}/flashcards (KAN-50) | `src/services/FlashcardService.php`, `src/controllers/FlashcardController.php`, `src/core/Bootstrap.php`, `lang/pl.php`, `lang/en.php`, `tests/Unit/FlashcardServiceTest.php`, `AGENTS.md` | 4, 15, 22, 31 |

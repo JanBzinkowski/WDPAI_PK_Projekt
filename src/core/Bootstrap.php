@@ -80,6 +80,9 @@ final class Bootstrap
         $deckService = new \App\Service\DeckService($deckRepository, $flashcardRepository, $translator);
         $container->instance(\App\Service\DeckService::class, $deckService);
 
+        $flashcardService = new \App\Service\FlashcardService($deckRepository, $flashcardRepository, $translator);
+        $container->instance(\App\Service\FlashcardService::class, $flashcardService);
+
         $view = new View();
         $container->instance(View::class, $view);
 
@@ -102,6 +105,10 @@ final class Bootstrap
         $container->instance(
             \App\Controller\DeckController::class,
             new \App\Controller\DeckController($view, $session, $deckService, $userRepository)
+        );
+        $container->instance(
+            \App\Controller\FlashcardController::class,
+            new \App\Controller\FlashcardController($view, $session, $flashcardService, $userRepository)
         );
 
         $errorHandler = new ErrorHandler($config);
@@ -219,6 +226,44 @@ final class Bootstrap
         $this->router->post(
             '/decks/{id:\d+}/delete',
             \App\Controller\DeckController::class,
+            'delete',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+
+        // Zarządzanie fiszkami w zestawie (KAN-50 - API JSON i formularze)
+        $this->router->post(
+            '/api/decks/{id:\d+}/flashcards',
+            \App\Controller\FlashcardController::class,
+            'store',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->patch(
+            '/api/decks/{deckId:\d+}/flashcards/{cardId:\d+}',
+            \App\Controller\FlashcardController::class,
+            'update',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->delete(
+            '/api/decks/{deckId:\d+}/flashcards/{cardId:\d+}',
+            \App\Controller\FlashcardController::class,
+            'delete',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/decks/{id:\d+}/flashcards',
+            \App\Controller\FlashcardController::class,
+            'store',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/decks/{deckId:\d+}/flashcards/{cardId:\d+}/edit',
+            \App\Controller\FlashcardController::class,
+            'update',
+            [\App\Core\Middleware\AuthMiddleware::class]
+        );
+        $this->router->post(
+            '/decks/{deckId:\d+}/flashcards/{cardId:\d+}/delete',
+            \App\Controller\FlashcardController::class,
             'delete',
             [\App\Core\Middleware\AuthMiddleware::class]
         );
